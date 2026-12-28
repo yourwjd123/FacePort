@@ -2,7 +2,7 @@
 
 FacePort 是 Windows x64 上的 HS2 头模移植工作台。导入带贴图的 GLB，在本地预览头颈接合、核对五官和发束，再生成一张 **PNG 人物卡** 和一个配套的 **Zipmod**。
 
-**[下载最新版](https://github.com/yourwjd123/FacePort/releases/latest)** · [M2.5 Windows x64 轻量包](https://github.com/yourwjd123/FacePort/releases/download/v2.5.0/FacePort-2.5.0-win-x64.zip) · [反馈问题](https://github.com/yourwjd123/FacePort/issues)
+**[下载最新版](https://github.com/yourwjd123/FacePort/releases/latest)** · [M2.7 Windows x64 轻量包](https://github.com/yourwjd123/FacePort/releases/download/v2.7.0/FacePort-2.7.0-win-x64.zip) · [反馈问题](https://github.com/yourwjd123/FacePort/issues)
 
 ## 第一次使用
 
@@ -24,7 +24,7 @@ FacePort 是 Windows x64 上的 HS2 头模移植工作台。导入带贴图的 G
 - 生成成功后自动回收大体积中间文件。切换头模或退出时清理闲置预览。“清理缓存”可预览可释放空间，再决定是否移除闲置记录。
 - 备份时请同时保留 `方案`、`dev\models`、`成品` 和 `game.txt`。方案与缓存中的源模相互关联。
 - 点击“检查更新”查询正式版。确认下载后，工作台会验证更新包签名。请先保存方案，从通知区退出，再次双击 EXE 安装更新。旧版程序文件保存在 `.faceport-update\backup-*`。
-- 如需核对首次下载，请将 ZIP 的 SHA-256 与同一 Release 的 `SHA256SUMS.txt` 比较。`.zip.sig` 用于工作台更新验签。M2.5 的 EXE 尚未使用 Windows Authenticode 代码签名。
+- 如需核对首次下载，请将 ZIP 的 SHA-256 与同一 Release 的 `SHA256SUMS.txt` 比较。`.zip.sig` 用于工作台更新验签。M2.7 的 EXE 尚未使用 Windows Authenticode 代码签名。
 
 ## 问题反馈
 
