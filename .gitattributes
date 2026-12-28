@@ -1,0 +1,2 @@
+# The bootstrapper verifies byte-level SHA-256 pins, including mixed line endings.
+* -text

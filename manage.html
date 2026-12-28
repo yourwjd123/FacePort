@@ -1,0 +1,50 @@
+<section class="library-pane">
+ <div class="lib-title">
+  <nav aria-label="文件库">
+   <button id="catalogTab" aria-pressed="true" class="selected">人物卡与 Mod</button>
+   <button id="backupTab" aria-pressed="false">回收站与备份</button>
+  </nav>
+  <nav><button id="reload">刷新</button><button id="importBtn">另存外部人物卡</button></nav>
+ </div>
+ <input id="importFile" type="file" accept=".png" hidden>
+ <div class="lib-filters">
+  <input id="search" type="search" placeholder="搜索姓名、文件名、GUID 或路径" aria-label="搜索文件">
+  <select id="scopeFilter" aria-label="存放位置">
+   <option value="">全部位置</option><option value="本地">本地</option><option value="游戏">游戏</option>
+  </select>
+  <select id="stateFilter" aria-label="文件状态">
+   <option value="">全部状态</option><option value="ok">已匹配</option><option value="shared">共享 Mod</option>
+   <option value="issue">待处理</option><option value="card">仅人物卡</option><option value="mod">仅 Mod</option>
+  </select>
+ </div>
+ <select id="list" size="15" aria-label="人物卡与 Mod 列表"></select>
+ <div class="lib-caption"><small id="counts" role="status"></small><small id="libRoot"></small></div>
+ <p id="libHint"></p>
+</section>
+<section class="library-pane">
+ <h3 id="fileTitle">文件详情 <span id="fileState"></span></h3>
+ <div class="lib-description">
+  <img id="portrait" alt="人物卡封面" hidden>
+  <p id="meta">选择文件查看详情。</p>
+ </div>
+ <fieldset id="fileFields" disabled>
+  <label>文件名（不含扩展名）<input id="editFile" maxlength="70"></label>
+  <label id="editLabel"><span id="nameLabel">游戏内姓名或 Mod 显示名</span><input id="editName"></label>
+  <label id="picLabel">更换卡片封面<input type="file" id="editCover" accept="image/png,image/jpeg"></label>
+  <nav class="lib-actions">
+   <button id="edit" class="primary">保存修改</button>
+   <button id="pair" hidden>关联改名两份文件</button>
+   <button id="copy" hidden>复制到本地</button>
+   <button id="push" hidden>一键存入游戏</button>
+   <button id="delete" hidden>移入回收站</button>
+  </nav>
+ </fieldset>
+ <div id="restoreTools" hidden>
+  <nav class="lib-actions">
+   <button id="restoreOriginal" class="primary" disabled>还原至原位置</button>
+   <button id="restoreLocal" disabled>另存到本地</button>
+  </nav>
+  <p>还原时保留原备份，不覆盖同名文件。若有冲突，选择「另存到本地」将备份复制到新的成品目录。</p>
+ </div>
+ <p id="fileHint"></p>
+</section></div>

@@ -2,11 +2,17 @@
 
 FacePort 是 Windows x64 上的 HS2 头模移植工作台。导入带贴图的 GLB，在本地预览头颈接合、核对五官和发束，再生成一张 **PNG 人物卡** 和一个配套的 **Zipmod**。
 
-**[下载最新版](https://github.com/yourwjd123/FacePort/releases/latest)** · [M2.7 Windows x64 轻量包](https://github.com/yourwjd123/FacePort/releases/download/v2.7.0/FacePort-2.7.0-win-x64.zip) · [反馈问题](https://github.com/yourwjd123/FacePort/issues)
+**[下载最新版](https://github.com/yourwjd123/FacePort/releases/latest)** · [M2.7 Windows x64 轻量包](https://github.com/yourwjd123/FacePort/releases/download/v2.7.0/FacePort-2.7.0-win-x64.zip) · [M2.7 完整源码包](https://github.com/yourwjd123/FacePort/releases/download/v2.7.0/FacePort-2.7.0-source.zip) · [反馈问题](https://github.com/yourwjd123/FacePort/issues)
+
+## 源码与许可
+
+M2.7 的工作台源码、网页界面、C# 启动器和打包工具已公开。开发者请使用上面的源码包，或克隆本仓库。构建步骤见 [BUILD.md](BUILD.md)。原 v2.7.0 标签保留首次发版时的仓库快照，GitHub 自动生成的 Source code 附件只有当时的说明文件。
+
+FacePort 自有代码采用 [PolyForm Noncommercial License 1.0.0](LICENSE.md)。允许非商业下载、使用、学习、测试、修改、转载和分发原版或修改版。商业用途需另获授权。转发时请附带许可全文或[许可原文链接](https://polyformproject.org/licenses/noncommercial/1.0.0)，并保留适用的必要声明。具体条款和适用范围见 [NOTICE.md](NOTICE.md)。
 
 ## 第一次使用
 
-1. 在 Releases 的 Assets 中下载 `FacePort-版本号-win-x64.zip`。请勿下载 GitHub 自动生成的 Source code 压缩包。
+1. 在 Releases 的 Assets 中下载 `FacePort-版本号-win-x64.zip`。仅运行工作台无需下载源码。
 2. 将整个 ZIP 解压到可写的本地短路径，例如 `D:\FacePort`。双击 `FacePort.exe`。
 3. 首次启动会从 Python 官方站和 PyPI 下载约 111 MiB 的运行环境与依赖，校验后安装到工作台目录，占用约 325 MiB。无需自行安装 Python。网络中断后可以重新启动，已校验的下载会复用。
 4. 工作台在默认浏览器中打开。选择本机 HS2 游戏根目录并核验资源。关闭网页后，双击通知区图标可重新打开，右键图标可退出。
