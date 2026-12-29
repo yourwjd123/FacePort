@@ -111,21 +111,21 @@ def prepare(data,o):
  if mask.all():
   stats['warnings'].append('全部面片都被选为头发，请将皮肤设为非头发。')
   return mask,None,stats
- if len(np.unique(f[mask]))>=180000 and not (o.get('capture')=='force' and o.get('trimHair')):
-  stats['warnings'].append('动态头发超过 18 万顶点，请排除非发束部件或对头发减面。')
-  return mask,None,stats
- locks=bind(A,f,mask,o,stats)
+ try:locks=bind(A,f,mask,o,stats)
+ except ValueError as exc:
+  stats['warnings'].append(str(exc))
+  locks=None
  return mask,locks,stats
 def calculate(data,o,trace=None):
  A,f,T,tags=data[:4];A=transform(A,o)
  target=height(A,o)
- mask,locks,_=data[4] if len(data)>4 else prepare(data,o)
+ mask,locks,stats=data[4] if len(data)>4 else prepare(data,o)
  # Height fitting mutates coordinates. Do not permit preview, map replay,
  # or a later curve edit to shift the cached hair mesh.
  if locks is not None:locks=(locks[0].copy(),*locks[1:])
- if o['kind']!='bald' and locks is None:raise ValueError('缺少可用发束，请检查分色和手动选区，无头发时选择光头模式。')
+ if o['kind']!='bald' and locks is None:raise ValueError(' '.join(stats['warnings']) or '没有可用发束，请检查分色与涂选。')
  # Compact only after the true surface-plane intersection has been computed.
- if locks:require(len(locks[0])<180000,'动态头发超过 18 万顶点，请先对头发减面')
+ if locks:require(len(locks[0])<400001,'动态头发超过 40 万顶点，请先对头发减面')
  force=o.get('capture')=='force'
  if force and trace is None:trace={}
  attachment=None
@@ -137,7 +137,7 @@ def calculate(data,o,trace=None):
   from capture import guide
   H=guide(a[line,:3].copy(),o,trace,trace['completeBoundary'])
   if trace is not None:
-   trace.update(ids=np.unique(faces),line=line)
+   trace.update(ids=np.unique(faces),line=line,sourceSection=H.copy())
   P,F=compact(a,faces)
   require(len(F)>4,'截面以上没有可用头部。')
   return A,H,P,F,locks,loops,a

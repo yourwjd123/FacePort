@@ -112,7 +112,7 @@ def candidates(original,o):
         if np.array_equal(result,mask) or (last is not None and np.array_equal(result,last)):
             continue
         last = result
-        if result.all() or len(np.unique(f[result]))>=180000:
+        if result.all() or len(np.unique(f[result]))>=400001:
             continue
         # Preview the exact input triangles before paying for a complete
         # rebind. The accepted reconstruction is rechecked after binding.

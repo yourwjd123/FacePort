@@ -42,6 +42,7 @@ def aperture_marks(marks, manual, im):
             selected=candidates[np.argmax(stats[candidates,4])]
             x=xx[label==selected];y=yy[label==selected]
             edge=(sign*x>np.quantile(sign*x,.86))
+            if not edge.any():edge=sign*x==np.max(sign*x)
             ends.append([np.quantile(sign*x,.98)*sign+sign*.051*w,np.median(y[edge])])
             good.append((x,y))
         if len(ends)!=2:
@@ -59,6 +60,7 @@ def aperture_marks(marks, manual, im):
                 if region.sum()<.01*w*h*s*s:break
                 x,y=xx[region],yy[region]
                 edge=sign*x>np.quantile(sign*x,.84)
+                if not edge.any():edge=sign*x==np.max(sign*x)
                 ends.append([np.quantile(sign*x,.97)*sign+sign*.072*w,np.median(y[edge])])
                 good.append((x,y))
             if len(ends)!=2:continue
@@ -253,6 +255,9 @@ def open_eyes(work,z,frames,im,out):
         # Use the centre of each already split triangle in this opening.
         # Limit selection to the front skin, excluding hair and the neck.
         removed=(work.group==0)&(depth>-.39)&(y>a)&(y<b)&(x>e[0,0])&(x<e[2,0])
+        if getattr(work,"depth28",None) is not None:
+            import depth28
+            removed[removed]=depth28.on_skin(work,q,np.flatnonzero(removed))
         require(removed.sum()>=8,'眼表网格不足，请重新定位眼角和上下眼睑。')
         border=_border(t,removed,ids)
         c,r,pole,row=_shell(p,t[removed],e,border,work,frames,common)

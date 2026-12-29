@@ -13,11 +13,11 @@ using System.Windows.Forms;
 [assembly: AssemblyTitle("FacePort")]
 [assembly: AssemblyDescription("FacePort 头模移植工作台")]
 [assembly: AssemblyProduct("FacePort")]
-[assembly: AssemblyVersion("2.7.0.0")]
-[assembly: AssemblyFileVersion("2.7.0.0")]
+[assembly: AssemblyVersion("2.8.0.0")]
+[assembly: AssemblyFileVersion("2.8.0.0")]
 
 internal static class FacePort {
-    const string Title = "FacePort M2.7";
+    const string Title = "FacePort M2.8";
     static readonly string Root = AppDomain.CurrentDomain.BaseDirectory;
     static readonly StringBuilder LastErrors = new StringBuilder();
     static readonly UTF8Encoding Utf8 = new UTF8Encoding(false);

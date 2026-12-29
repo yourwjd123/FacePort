@@ -122,7 +122,7 @@ function refresh(){
  showDrive(wait,invalid)
  showHeight()
  $('make').disabled=invalid||!ready
- for(const id of ['game','verify','browse','manager','open','model','kind','file','name','mod','install','cover','clearCover','storage','update','plans','last'])$(id).disabled=wait
+ for(const id of ['game','verify','report28','browse','manager','open','model','kind','file','name','mod','install','cover','clearCover','storage','update','plans','last'])$(id).disabled=wait
  $('tools').disabled=$('heightTools').disabled=$('save').disabled=no
  $('shift').disabled=shift===null
  $('hairTools').disabled=no||bald;$('hairTools').hidden=bald;$('baldNote').hidden=!bald
@@ -173,7 +173,7 @@ function setOptions(o){
 }
 function restoreStack(from,to){
  if(!model||!from.length||busy||loading||drag)return
- unsavedPlan=true;to.push(editState());setOptions(from.pop());update()
+ unsavedPlan=true;to.push(editState());setOptions(from.pop());update(false,false,null,true)
 }
 $('undo').onclick=()=>restoreStack(historyCuts,future)
 $('redo').onclick=()=>restoreStack(future,historyCuts)
@@ -369,7 +369,7 @@ async function checkMaterial(){
  legend();draw()
 }
 $('material').onchange=()=>task(async()=>{if($('material').checked)$('white').checked=false;await checkMaterial();legend()},'计算材质')
-async function update(initial=false,suggest=false,resetPoint=null){
+async function update(initial=false,suggest=false,resetPoint=null,exactCut=false){
  if(!model||loading)return
  if(seedPicking)pickSeed(false)
  if(diagnosticView){resetDiagnostics();right.draw()}
@@ -380,9 +380,14 @@ async function update(initial=false,suggest=false,resetPoint=null){
  $('error').textContent=$('warning').textContent=$('stats').textContent=''
  try{
   await autoJob
-  const o=opt(),buf=await (await post('preview',JSON.stringify({...o,suggest,sourcePose,resetPoint}))).arrayBuffer()
+  const o=opt(),buf=await (await post('preview',JSON.stringify({...o,suggest,sourcePose,resetPoint,exactCut}))).arrayBuffer()
   const n=new Uint32Array(buf,0,1)[0]
   meta=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,4,n)));levels=meta.levels;slope=meta.slope
+  if(meta.cut28){
+    historyCuts.push({...editState(),levels:[...meta.cut28.levels],slope:meta.cut28.slope})
+    if(historyCuts.length>50)historyCuts.shift()
+    future=[]
+  }
   // Adopt the checked rigid transform atomically with the mesh and ticket.
   if(meta.ticket&&meta.pose27?.angles){
    angles=[...meta.pose27.angles]
@@ -673,9 +678,23 @@ window.addEventListener('keydown',e=>{
 })
 async function verify(){
  ready=false;$('ok').textContent='正在校验…'
- try{$('game').value=await request('check',$('game').value);$('ok').textContent='已核验';ready=true}
+ try{$('game').value=await request('check',$('game').value);const report=await json('diagnostics');const count=report.assets.filter(x=>x.status!=='exact').length;$('ok').textContent=count?'兼容通过 · '+count:'已核验';ready=true}
  finally{$('ok').classList.toggle('good',ready);if(!ready)$('ok').textContent='待核验'}
 }
+$('report28').onclick=()=>task(async()=>{
+ const report=await json('diagnostics')
+ if(meta){
+  const {raw,tri,hairFaces,driveFrames,realCount,fit,slope,depth28,diagnostics:d,hairInfo:h}=meta
+  report.preview={raw,tri,hairFaces,driveFrames,realCount,fit,slope,depth28,kind,drive,
+   passed:!!meta.ticket&&!dirty,dirty,recovery:meta.cut28?.method,
+   status:meta.error?'geometry':meta.issue?(meta.d5?'landmarks':'neck'):dirty?'pending':'ready',
+   hair:{vertices:h?.vertices,below:h?.fringe?.below,active:h?.fringe?.active,added:h?.completion26?.added,reduced:h?.reduction28},
+   neck:d&&{before:d.before,after:d.after,beforeFold:d.beforeFold,afterFold:d.afterFold,groups:d.groups}}
+ }
+ const blob=new Blob([JSON.stringify(report,null,2)],{type:'application/json'})
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='FacePort-M2.8-diagnostics.json';a.click()
+ setTimeout(()=>URL.revokeObjectURL(a.href),5000)
+},'导出诊断')
 $('verify').onclick=()=>task(verify,'核验游戏资源')
 $('game').oninput=()=>{
  ready=false;$('ok').classList.remove('good');$('ok').textContent='待核验'

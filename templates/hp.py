@@ -1,11 +1,12 @@
+from compat28 import require_bundle
 from mesh11 import *
 import native09,library as lib,sys
 game=Path(__import__('os').environ['FP_GAME'])
 data=(game/'abdata/list/characustom/00.unity3d').read_bytes()
-assert sha(data)=='83e777a8945575f21ccbbca1d6a13822ff3549c540ff8375cd3d4573daf7aa3a'
+require_bundle('list/characustom/00',data)
 db=lib.unpack(native09.asset(data,'so_hair_b_00'))
 blob=(game/'abdata/chara/00/so_hair_b_00.unity3d').read_bytes()
-assert sha(blob)=='85062c9c0e9409769d7cc28a854a11086f0e9e8e9d3a0ba4fd9a37c1e200d1c6'
+require_bundle('chara/00/so_hair_b_00',blob)
 e=UnityPy.load(blob)
 def root(o):
  tf=o.m_GameObject.read().m_Component[0].component.read()

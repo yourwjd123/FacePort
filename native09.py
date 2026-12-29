@@ -13,7 +13,8 @@ def read(game):
  out={}
  for key,digest in PIN.items():
   b=(game/'abdata'/(key+'.unity3d')).read_bytes()
-  if hashlib.sha256(b).hexdigest()!=digest:raise ValueError('资源校验失败 '+key)
+  from compat28 import require_bundle
+  require_bundle(key,b)
   out['extra',key]=b
  return out
 def asset(blob,name):
@@ -23,7 +24,8 @@ def asset(blob,name):
  return v.read().m_Script.encode('utf8','surrogateescape')
 def initial(files):
  raw=asset(files['extra','custom/00/presets_f_00'],'ill_default_female')
- assert hashlib.sha256(raw).hexdigest()=='6222b7f303eb11ce6041b6428659ab34bfeba7366a3f5821369b535bb6b18e2a'
+ from compat28 import require_card
+ require_card(raw)
  return raw
 def rewrite(raw,update,hairBlock=None):
  prefix,h,b,face=lib.validate(raw)

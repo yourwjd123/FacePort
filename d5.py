@@ -91,6 +91,9 @@ class Surface:
             # Both curves meet at their endpoints. Avoid splitting the same
             # near-zero edge twice on the coincident outer extensions.
             good &= (abs(dist[tri]).min(1)>1.5e-5)
+        if getattr(self,"depth28",None) is not None:
+            import depth28
+            good[good]=depth28.on_skin(self,q,np.flatnonzero(good))
         hit=np.flatnonzero(good)
         if not len(hit):return 0
         vertex=[];lookup={};added=[];labels=[]
@@ -401,15 +404,48 @@ def build(stage,o,meta,*,support_only=False,validate_pose=False):
     with np.load(stage/'A.npz') as data:mesh=dict(data)
     with np.load(stage/'native_band.npz') as data:band=dict(data)
     with np.load(stage/'vertex_map.npz') as data:vm=dict(data)
-    info,center,w,im=landmarks.measure(stage,mesh,o)
-    meta['d5']=info
-    z=np.array(info['points'])
-    landmarks.verify(z)
-    require(not info['notes'],'D5 定位置信度不足，请检查并确认眼口标记。')
     from drivers.generic import ocular
+    from binocular27 import PairOffset
+    import depth28
+    depth=[]
+    info,center,w,im=landmarks.measure(stage,mesh,o,depth)
+    meta['d5']=info
+    z=np.asarray(info['points'])
+    landmarks.verify(z)
     z=ocular.aperture_marks(z,info['manual'],im)
     info['points']=z.tolist()
+    def deeper(limit):
+        return landmarks.sample_view(mesh['p'],mesh['t'],mesh['uv'],mesh['n'],stage,depth_limit=limit)[0]
+    new,note,layer,clean=depth28.evaluate(im,depth,z,info['manual'],deeper)
+    meta['depth28']=note
+    def run(alt):
+        import copy
+        points=new if alt else z
+        landmarks.verify(points)
+        data=dict(info,points=points.tolist(),notes=list(info['notes']))
+        require(not data['notes'],'D5 定位置信度不足，请检查并确认眼口标记。')
+        result=_solve(stage,o,support_only,validate_pose or alt,mesh,copy.deepcopy(band),vm,data,center,w,
+                      clean if alt else im,points,layer if alt else None)
+        meta['d5']=data
+        if alt:note['mode']='filtered'
+        return result
+    prefer=layer is not None and note.get('obstructed',False)
+    if prefer:
+        try:return run(True)
+        except ValueError as problem:note['candidateError']=str(problem)
+    try:return run(False)
+    except PairOffset:raise
+    except ValueError as first:
+        if layer is None or prefer:raise
+        try:return run(True)
+        except ValueError as problem:
+            note['candidateError']=str(problem)
+            raise first
+
+def _solve(stage,o,support_only,validate_pose,mesh,band,vm,info,center,w,im,z,layer):
+    from drivers.generic import ocular
     work=Surface(mesh,band,center,w)
+    work.depth28=layer
     work.validate_pose=validate_pose
     for k in (0,4):
         eye=z[k:k+4]

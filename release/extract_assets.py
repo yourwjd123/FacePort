@@ -1,4 +1,4 @@
-"""Recover the six pinned runtime assets from a local, verified M2.7 ZIP."""
+"""Recover the six pinned runtime assets from a local, verified M2.8 ZIP."""
 import argparse
 import hashlib
 import io
@@ -11,7 +11,7 @@ sys.path.insert(0, str(ROOT))
 from pins25 import PINS
 from integrity25 import check_resources
 
-SHA256 = '50770d2bd862ee85c74a8ac7edb180f529f86ddb6c7253dc8ce58adf841e6b2e'
+SHA256 = '300e59c627dadb13cd81d1c0e4e4fb4ce2059b4c8621d6f3e465fb9105a52d29'
 NAMES = ('cf_body_00_t.png', 'miwa24.npz', 'neck.npz', 'occlusion.npy',
          'outer.npz', 'reference.npz')
 
@@ -21,7 +21,7 @@ def prepare(archive):
         raise RuntimeError('Enable Python assertions before building.')
     data = archive.read_bytes()
     if hashlib.sha256(data).hexdigest() != SHA256:
-        raise ValueError('Expected the original FacePort-2.7.0-win-x64.zip. Check its SHA-256.')
+        raise ValueError('Expected the original FacePort-2.8.0-win-x64.zip. Check its SHA-256.')
     dest = ROOT / 'assets'
     if dest.resolve() != dest:
         raise ValueError('Refusing a redirected resource directory.')

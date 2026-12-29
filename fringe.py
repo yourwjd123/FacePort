@@ -43,9 +43,9 @@ def _clip(a, t, fixed, signed):
     """
     # Count the guaranteed survivors up front to bound work on large inputs.
     # The actual accepted limit also includes the new cut-edge vertices.
-    message = '截断后的发束超过 18 万顶点，请调整裁线或先对发束减面。'
+    message = '截断后的发束超过 40 万顶点，请调整裁线或先对发束减面。'
     kept = np.count_nonzero(signed > 0)
-    require(kept < 180000, message)
+    require(kept <= 660000, message)
     above = signed[t] >= 0.
     whole = t[above.all(1)]
     cross = t[above.any(1) & ~above.all(1)]
@@ -61,7 +61,7 @@ def _clip(a, t, fixed, signed):
             if signed[i]*signed[j] < 0.:
                 key = (min(i,j),max(i,j))
                 if key not in edge_ids:
-                    require(kept + len(additions) + 1 < 180000, message)
+                    require(kept + len(additions) + 1 <= 660000, message)
                     edge_ids[key] = len(a) + len(additions)
                     t0 = signed[i]/(signed[i]-signed[j])
                     point = a[i] + (a[j]-a[i])*t0
@@ -83,7 +83,7 @@ def _clip(a, t, fixed, signed):
     result = np.vstack((whole, np.asarray(triangles,dtype=t.dtype).reshape(-1,3)))
     require(len(result), '发束全部位于裁线以下，请降低裁线或保留完整发尾。')
     ids, local = np.unique(result, return_inverse=True)
-    require(len(ids) < 180000, message)
+    require(len(ids) <= 660000, message)
     return a[ids], local.reshape(-1,3), fixed[ids], signed[ids], on_cut[ids]
 
 
@@ -101,7 +101,7 @@ def _divide(a, t, signed):
     pair = np.stack((faces, np.roll(faces, -1, axis=1)), axis=-1).reshape(-1, 2)
     pair = pair[(signed[pair[:, 0]] * signed[pair[:, 1]]) < 0]
     edges = np.unique(np.sort(pair, axis=1), axis=0)
-    if len(a) + len(edges) >= 180000:
+    if len(a) + len(edges) >= 400001:
         # Unity uses UInt32 indices, but keep the workbench's vertex guard.
         # A large mesh can still animate below the cut, by vertex interpolation.
         return a, t, signed, True
@@ -144,7 +144,10 @@ def bind_capture(a, t, fixed, o, stats):
     fallback = False
     if trimmed:
         a, t, fixed, signed, _ = _clip(a, t, fixed, signed)
-    else:
+    if len(a)>400000:
+        from density28 import reduce_hair
+        a,t,fixed,signed=reduce_hair(a,t,fixed,signed,radius,stats)
+    if not trimmed:
         a, t, signed, fallback = _divide(a, t, signed)
         if fallback:
             stats['warnings'].append('发束接近顶点上限，跨线面片使用逐顶点过渡。')

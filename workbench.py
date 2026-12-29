@@ -66,7 +66,7 @@ class Handler(BaseHTTPRequestHandler):
         if path=='/':
             html=(ROOT/'index.html').read_text('utf-8-sig')
             return self.reply(html.replace('<!--manager-->',(ROOT/'manage.html').read_text('utf8')),'text/html; charset=utf-8')
-        if path in ['/app.js','/manage.js','/renderer.js','/desk.css','/library.css']:
+        if path in ['/app.js','/live28.js','/manage.js','/renderer.js','/desk.css','/library.css']:
             return self.reply((ROOT/path[1:]).read_bytes(),'text/css' if path.endswith('.css') else 'application/javascript')
         if path in ('/faceport.ico','/favicon.ico'):
             icon=ROOT/'faceport.ico'
@@ -141,7 +141,12 @@ class Handler(BaseHTTPRequestHandler):
             win=tk.Tk();win.withdraw();win.attributes('-topmost',True)
             try:return self.reply(filedialog.askdirectory(parent=win,mustexist=True))
             finally:win.destroy()
+        if path=='/diagnostics':
+            import compat28
+            return self.js(dict(version='M2.8',game='HS2',assets=compat28.LAST))
         if path=='/check':
+            import compat28
+            compat28.LAST.clear()
             game=None
             value=raw.decode().strip().strip('"')
             if len(value)<3 or value[1]!=':' or value[2] not in ('/','\\'):raise ValueError('请填写本机游戏根目录')

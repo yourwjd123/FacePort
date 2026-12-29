@@ -150,7 +150,7 @@ def infer(A,f,T,tags,o,base,work=None):
     add=found|(loose&(adj>=2))|(strong&contact)
     if not add.any():return skip('no-support')
     assert not (add&(base|deny)).any()
-    if (base|add).all() or len(np.unique(f[base|add]))>=180000:return skip('capacity')
+    if (base|add).all() or len(np.unique(f[base|add]))>=400001:return skip('capacity')
     report.update(added=int(add.sum()),connected=int((add&~detached).sum()),
                   detached=int(detached.sum()),protected=int(protected.sum()))
     if work is not None:

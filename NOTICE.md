@@ -1,16 +1,18 @@
-# FacePort M2.7 许可与第三方说明
+# FacePort M2.8 许可与第三方说明
 
-[FacePort 项目主页](https://github.com/yourwjd123/FacePort) · [发行版本](https://github.com/yourwjd123/FacePort/releases/tag/v2.7.0)
+[FacePort 项目主页](https://github.com/yourwjd123/FacePort) · [发行版本](https://github.com/yourwjd123/FacePort/releases/tag/v2.8.0)
 
 ## FacePort 自有代码
 
-本仓库中由 FacePort 权利人拥有并有权许可的 M2.7 代码、文档和原创图标，以及正式工作台中对应的自有软件部分，采用 [PolyForm Noncommercial License 1.0.0](LICENSE.md)。标识符为 `PolyForm-Noncommercial-1.0.0`。
+本仓库中由 FacePort 权利人拥有并有权许可的 M2.8 代码、文档和原创图标，以及正式工作台中对应的自有软件部分，采用 [PolyForm Noncommercial License 1.0.0](LICENSE.md)。标识符为 `PolyForm-Noncommercial-1.0.0`。
 
 - 非商业目的下可下载、运行、测试、研究、修改、制作衍生作品、转载及分发原版或修改版。
 - 复制或分发时，请向收件人提供许可全文，或提供 <https://polyformproject.org/licenses/noncommercial/1.0.0>，并传递许可人提供的全部 `Required Notice:` 声明。可将本说明和 LICENSE.md 一起随附。
 - 商业用途请另行取得授权。具体许可范围，包括个人用途、列明的机构用途、专利许可和免责条款，以随附的许可原文为准。原文明确允许所列教育、慈善、公共研究等机构使用，不受经费来源或附带资助义务限制。
 
 Required Notice: FacePort M2.7 (https://github.com/yourwjd123/FacePort)
+
+Required Notice: FacePort M2.8 (https://github.com/yourwjd123/FacePort)
 
 ## 第三方材料
 

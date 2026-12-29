@@ -1,3 +1,4 @@
+from compat28 import require_bundle
 import library as lib,native09 as nat,struct,hashlib
 def disable(raw,hair):
  _,_,b,f=lib.validate(raw)
@@ -23,7 +24,7 @@ def disable(raw,hair):
  return nat.rewrite(raw,{},hairBlock=struct.pack('<I',len(new))+new+c[4+n:])
 def hairfile(game,slot,key):
  data=(game/'abdata/list/characustom/00.unity3d').read_bytes()
- assert hashlib.sha256(data).hexdigest()=='83e777a8945575f21ccbbca1d6a13822ff3549c540ff8375cd3d4573daf7aa3a'
+ require_bundle('list/characustom/00',data)
  d=lib.unpack(nat.asset(data,'so_hair_b_00'))
  f=lib.unpack(nat.asset(data,'so_hair_f_00'))
  r=dict(zip(d['lstKey'],d['dictList'][9]))

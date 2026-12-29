@@ -165,8 +165,8 @@ def bind(A,f,mask,o,stats):
     from geometry import R,compact,smooth
     if not mask.any():return None
     a,t=compact(A,f[mask]);p=a[:,:3].copy()
-    if not (o.get('capture')=='force' and o.get('trimHair')):
-        require(len(p)<180000,'动态头发超过 18 万顶点，请先对头发减面')
+    if o.get('capture')!='force':
+        require(len(p)<400001,'动态头发超过 40 万顶点，请先对头发减面')
     require((~mask).any(),'全部面片都被选为头发，请为面部和颈部保留皮肤。')
     other=A[np.unique(f[~mask]),:3]
     fixed=cKDTree(other).query(p)[0]<1e-6

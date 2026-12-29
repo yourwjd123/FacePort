@@ -115,7 +115,7 @@ def refine(data,o):
         if np.array_equal(out,prev): break
 
     if np.array_equal(mask,out):return data
-    require(out.any() and not out.all() and len(np.unique(f[out]))<180000,
+    require(out.any() and not out.all() and len(np.unique(f[out]))<400001,
             '颈边分离后发束数量超限，请检查涂选。')
     stats=dict(warnings=list(info['warnings']),faces=int(out.sum()),vertices=0,dynamic=0,
                neckBoundaryFaces=int(np.count_nonzero(mask!=out)))

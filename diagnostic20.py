@@ -51,7 +51,9 @@ def summarize(m,tr,report,extra):
     if extra:
         what='、'.join(f'{k} {n} 对' for k,n in groups.most_common(3))
         tip='请定位红点，点选主皮肤或微调相邻裁线。'
-        if any('原生身体' in k for k in groups):
+        if any('过渡带' in k and '原生身体' in k for k in groups):
+            tip='请在红点方向上调裁线或恢复自动颈长，再核对侧面。'
+        elif any('原生身体' in k for k in groups):
             tip='请定位红点，检查衣领和低垂附件的保留范围。'
         message=what+'。'+tip
     elif len(bad) or len(wrong):

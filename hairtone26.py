@@ -46,7 +46,7 @@ def append_fixed(A,f,base,add,locks,shift,trim):
     src=np.union1d(prior,np.unique(f[add]))
     index=np.r_[np.searchsorted(src,prior),np.arange(len(src),len(src)+len(p)-len(prior))]
     size=len(src)+len(p)-len(prior)
-    if size>=180000:return
+    if size>=400001:return
     new_faces=np.searchsorted(src,f[add])
     new_t=np.vstack([index[t],new_faces])
     def merged(old,extra):
@@ -79,6 +79,7 @@ def route(stage,A,f,T,tags,o,base,locks,stats,meta,params,face,shading):
         if reason in ('unregistered','low-contrast','insufficient-evidence','capacity','binding'):
             info['warnings'].append('补全依据不足或接近发束上限，已保留原分组。可用原笔刷修正。')
         return base,locks,info,None
+    if stats.get('reduction28'):return keep('capacity')
     if not extra.any():return keep(report['reason'])
     neutral=load(stage/'A.npz')
     vm=load(stage/'vertex_map.npz')

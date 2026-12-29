@@ -22,7 +22,7 @@ def pixels():
  return out
 def mesh():
  p,t,u,n,w,i,_=np.load('dev/locks.npz').values()
- assert len(p)<180000 and len(m.m_SubMeshes)==1
+ assert len(p)<400001 and len(m.m_SubMeshes)==1
  u=u*[1,-1]+[0,1]
  n=norm(n);a,b,c=p[t].transpose(1,0,2);x,y,z=u[t].transpose(1,0,2)
  d=y-x;v=z-x

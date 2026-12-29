@@ -12,6 +12,7 @@
 !/runtime/src/verify.py
 /release/win-x64/
 /H27/
+/H28/
 __pycache__/
 *.py[cod]
 *.pdb

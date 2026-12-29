@@ -1,3 +1,4 @@
+from compat28 import require_bundle
 import UnityPy,hashlib,numpy as np
 from PIL import Image
 from source import source
@@ -5,7 +6,7 @@ from pathlib import Path
 def pixels(mode):return {'t':Image.open('dev/body.png').convert('RGBA')}
 def skin(game,key,cab,mode):
  data=(game/'abdata/chara/00/ft_skin_b_00.unity3d').read_bytes()
- assert hashlib.sha256(data).hexdigest()=='a90de4a3b53ca654161d3806f2340644f636d8730ea1cd14e9c8cc019f424267'
+ require_bundle('chara/00/ft_skin_b_00',data)
  e=UnityPy.load(data);bundle=e.file;f=next(iter(bundle.files.values()))
  images=pixels(mode)
  keep={};names={}
@@ -47,7 +48,7 @@ def check(out,cab,key,mode):
 def csv(game,key,uid,slot):
  import library,native09
  b=(game/'abdata/list/characustom/00.unity3d').read_bytes()
- assert hashlib.sha256(b).hexdigest()=='83e777a8945575f21ccbbca1d6a13822ff3549c540ff8375cd3d4573daf7aa3a'
+ require_bundle('list/characustom/00',b)
  d=library.unpack(native09.asset(b,'ft_skin_b_00'))
  assert d['categoryNo']==231
  fields=d['lstKey'];row=dict(zip(fields,d['dictList'][0]))

@@ -60,6 +60,37 @@ def mesh_bytes(v,t,n,uv,m):
                      np.c_[v,n,uv,m].astype('<f4').tobytes(),t.astype('<u4').tobytes()])
 
 def preview(model,raw):
+    import recut28
+    original=_registered(model,raw)
+    if model.final or raw.get('exactCut') is True:return original
+    n=int.from_bytes(original[:4],'little')
+    meta=json.loads(original[4:4+n])
+    o=parameters(model,raw)
+    if not (meta.get('issue') or meta.get('error')) or 'd5' in meta:return original
+    slot,visible=model.cursor,model.visible
+    attempted=set()
+    for method,levels,slope in recut28.candidates(transform(model.data[0],o),model.data[1],o,meta):
+        candidate=dict(o,levels=levels,slope=slope,sourcePose=raw.get('sourcePose'))
+        key=key_of(candidate)
+        if key in attempted or max(abs(a-b) for a,b in zip(levels,meta['levels']))+abs(slope-meta['slope'])<1.e-5:continue
+        attempted.add(key)
+        model.progress('复核邻近颈部截面，第 %d 次'%len(attempted))
+        model.cursor=slot
+        # Keep the original failed stage available for diagnostics. Pose
+        # refinement can be applied again on the next explicit preview.
+        answer=_preview(model,candidate,{})
+        if model.final:
+            m=int.from_bytes(answer[:4],'little');result=json.loads(answer[4:4+m])
+            change=dict(method=method,levels=meta['levels'],slope=meta['slope'],
+                        reason=meta['issue'] or meta['error'],trials=len(attempted))
+            result['cut28']=model.final['params']['cut28']=change
+            label='已微调冲突区域的裁线' if method=='local' else '原裁线未通过检查，已重新选取颈部截面'
+            result['warning']=label+'。请核对新裁线，可撤销。'+result['warning']
+            return packet_bytes(result,answer[4+((m+3)//4)*4:])
+    model.cursor,model.visible=slot,visible
+    return original
+
+def _registered(model,raw):
     # Only the specific native eye-pivot error enters this path. Keep the
     # original diagnostic view available if no alternative passes all checks.
     from binocular27 import trial_angles,eye_anchor
@@ -231,6 +262,9 @@ def _preview(model,raw,failure,adjustment=None):
                     meta['issue']=str(exc)
                     info=None
             if o['drive'] and info is not None:
+                if meta.get('depth28',{}).get('mode')=='filtered':
+                    meta['warning']+='已按三维深度排除五官前方遮挡。'
+                params['depth28']=meta.get('depth28')
                 meta.update(drive=o['drive'],driveFrames=len(info['motion']),driveTri=info['triangles'])
                 extra=list((stage/'drive').iterdir())
                 audit=info['gaze'].get('audit27')
@@ -281,9 +315,22 @@ def _preview(model,raw,failure,adjustment=None):
             meta['nape'].update(state='blocked',message=meta['error'] or meta['issue'])
         if H is None and len(trace['nape']['source']):
             H=np.asarray(trace['nape']['source']+trace['nape']['fill'])
+    # The bald registration step can translate H. Always draw the actual
+    # cut on the unseated source mesh. Never present fallback geometry as skin.
+    if 'sourceSection' in trace:H=trace['sourceSection']
     if H is None or not len(H):
-        q=np.arange(96)*np.pi/48
-        H=np.c_[.45*np.sin(q),q,.45*np.cos(q)-.045];H[:,1]=height(H,o)
+        try:
+            from boundary20 import context
+            rec={}
+            pts,_,ids,*_=geometry.split(A,F[~mask.astype(bool)],height(A,o),rec,True,
+                                        context(mask.astype(bool),o,model.data[2]))
+            H=capture.guide(pts[ids,:3].copy(),o,rec,rec['completeBoundary'])
+            trace['attachment']=rec.get('attachment')
+        except (ValueError,IndexError,ArithmeticError,AssertionError):
+            H=R.copy();H[:,1]=height(H,o)
+            trace['attachment']=None
+    meta['attachment']=trace.get('attachment')
+    meta['realCount']=min(len(H),int((meta['attachment'] or {}).get('realVertices',0)))
     ctrl=[H[np.argmin(1-np.cos(angle(H)-x))].tolist() for x in np.arange(12)*np.pi/6]
     meta.update(ctrl=ctrl,curve=H.tolist(),levels=o['levels'],slope=o['slope'])
     chunks=[mesh_bytes(*row) for row in meshes]

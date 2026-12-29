@@ -193,7 +193,7 @@ def save_map(dev, raw, data, o, p, f, ring, band, U):
     for file in ('nape.py','nape_art.py','posterior.py','flanks.py','roof.py','bald_band.py'):
         meta['code_sha256'][file]=_sha(Path(__file__).with_name(file))
     if o.get('capture')=='force':
-        for file in ('capture.py','fringe.py','neck16.py','boundary20.py','neck20.py','diagnostic20.py','hair26.py','hairguard26.py','hairtone26.py','pose27.py','binocular27.py'):
+        for file in ('capture.py','fringe.py','neck16.py','boundary20.py','neck20.py','diagnostic20.py','hair26.py','hairguard26.py','hairtone26.py','pose27.py','binocular27.py','depth28.py','recut28.py','density28.py','compat28.py'):
             meta['code_sha256'][file]=_sha(Path(__file__).with_name(file))
         meta['capture']=dict(o['selection'],trimHair=o.get('trimHair',False),skinSeed=o.get('skinSeed'))
         meta['attachment']=trace.get('attachment')

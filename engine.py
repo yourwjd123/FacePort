@@ -5,17 +5,19 @@ import library as lib,native09
 from PIL import Image
 from neckchannels import BODY_DETAIL,BODY_SHA
 base=ROOT/'runtime'
-def verify_game(game):
- if not game or not game.is_absolute():raise ValueError('请先选择游戏根目录')
- native09.initial(native09.read(game))
- for path,expected in [
+EXTRA=dict([
  (BODY_DETAIL,BODY_SHA),
  ('chara/oo_base','b69bf378af66cc9e254cd5384b17d300a78ac2fa37cac2dd406f6bbadd2edf45'),
  ('chara/00/so_hair_b_00','85062c9c0e9409769d7cc28a854a11086f0e9e8e9d3a0ba4fd9a37c1e200d1c6'),
  ('list/characustom/00','83e777a8945575f21ccbbca1d6a13822ff3549c540ff8375cd3d4573daf7aa3a'),
  ('chara/30/ft_skin_f_30','0fcae493bb1ee1c0c9886f7c58335f71e8707ac003f228c529acefb608d52264'),
- ('chara/00/ft_skin_b_00','a90de4a3b53ca654161d3806f2340644f636d8730ea1cd14e9c8cc019f424267')]:
-  if hashlib.sha256((game/'abdata'/(path+'.unity3d')).read_bytes()).hexdigest()!=expected:raise ValueError('资源版本不匹配 '+path)
+ ('chara/00/ft_skin_b_00','a90de4a3b53ca654161d3806f2340644f636d8730ea1cd14e9c8cc019f424267')])
+def verify_game(game):
+ import compat28
+ if not game or not game.is_absolute():raise ValueError('请先选择游戏根目录')
+ if {k:v['sha256'] for k,v in compat28.profiles().items()}!={**native09.PIN,**EXTRA}:
+  raise ValueError('原生资源清单与版本不符，请重新解压工作台。')
+ return compat28.verify(game)
 import projects,uuid,json,re
 from datetime import datetime
 

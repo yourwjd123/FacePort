@@ -197,6 +197,7 @@ function renderer(canvas,ink,left){
       gl.bindVertexArray(mesh.vao)
       gl.bindBuffer(gl.ARRAY_BUFFER,mesh.v)
       if(left){
+        mesh.section28=createSection28(data,indices)
         // Draw source as triangle soup for exact integer face IDs, without an
         // expanded CPU copy of the full GLB. Smaller right meshes stay indexed.
         check(len%3===0&&len/3<=0xffffff,'源网格三角面数量超出拾取范围')
@@ -563,10 +564,12 @@ function renderer(canvas,ink,left){
     return a[i]*(1+2*d)*(1-d)**2+a[(i+1)%12]*(3-2*d)*d*d+
       tangent(a,i)*d*(1-d)**2-tangent(a,i+1)*d*d*(1-d)
   }
-  function moved(p){
-    if(!baseOpt)return p
-    const t=(Math.atan2(p[0],p[2]+.045)*6/Math.PI+12)%12
-    return [p[0],p[1]+height(levels,t)-height(baseOpt.levels,t)-(slope-baseOpt.slope)*(p[2]+.045),p[2]]
+  let lastCtrl=[]
+  function section28(){
+    const active=levels.some((v,i)=>v!==baseOpt?.levels[i])||slope!==baseOpt?.slope||pendingBrush
+    if(active)return meshes[0].section28(levels,slope,faceMask,skinSeed,meta.rim,height)
+    const n=meta.realCount
+    return {curve:meta.curve,ctrl:meta.ctrl,edges:meta.curve.map((_,i)=>i+1<n||n===meta.curve.length)}
   }
   function skinAnchor(){
     // Read only the selected source triangle. The cached GPU mesh also
@@ -628,12 +631,20 @@ function renderer(canvas,ink,left){
       }
       return
     }
-    const approx=levels.some((v,i)=>v!==baseOpt?.levels[i])||slope!==baseOpt?.slope
-    trace(meta.curve.map(moved),meta.error||approx?'#ffc575':'#52ffd1',2.6)
+    const {curve,ctrl,edges}=section28()
+    lastCtrl=ctrl
+    let start=0
+    for(let i=1;i<=curve.length;i++){
+      if(i<curve.length&&edges[i]===edges[start])continue
+      const line=curve.slice(start,i)
+      line.push(curve[i%curve.length])
+      trace(line,edges[start]?'#52ffd1':'#ffc575',2.6,false)
+      start=i
+    }
     skinAnchor()
     if(seedPicking)return
-    meta.ctrl.forEach((p,i)=>{
-      const v=project(moved(p)),[x,y]=v
+    ctrl.forEach((p,i)=>{
+      const v=project(p),[x,y]=v
       if(!visible(v)&&drag?.i!==i){
         if($('pointBox')?.open&&+$('pointIndex').value===i){
           ctx.save();ctx.strokeStyle='#ffca69';ctx.lineWidth=2;ctx.setLineDash([3,2])
@@ -642,7 +653,8 @@ function renderer(canvas,ink,left){
         return
       }
       points.push({x,y,i})
-      ctx.fillStyle=approx?'#ffc575':'#73ffda';ctx.strokeStyle='#102333';ctx.lineWidth=2
+      const at=curve.findIndex(q=>p===q||p.every((x,k)=>x===q[k]))
+      ctx.fillStyle=edges[at]?'#73ffda':'#ffc575';ctx.strokeStyle='#102333';ctx.lineWidth=2
       ctx.beginPath();ctx.arc(x,y,6,0,Math.PI*2);ctx.fill();ctx.stroke()
       if($('pointBox')?.open&&+$('pointIndex').value===i){
         ctx.strokeStyle='#ffca69';ctx.beginPath();ctx.arc(x,y,9,0,Math.PI*2);ctx.stroke()
@@ -817,7 +829,7 @@ function renderer(canvas,ink,left){
       if($('pointHeight'))displayPoint()
     }
     if(edit&&(picking||e.shiftKey)){
-      const anchors=paths.length?paths:meta.ctrl.map(moved).map(project).map(([x,y])=>({x,y}))
+      const anchors=paths.length?paths:lastCtrl.map(project).map(([x,y])=>({x,y}))
       const a=anchors.sort((a,b)=>Math.abs(a.x-x)-Math.abs(b.x-x))[0]
       if(!a){drag=null;return}
       drag.y=a.y;drag.i=undefined;picking=false;$('pick').classList.remove('active')
@@ -880,7 +892,7 @@ function renderer(canvas,ink,left){
     e.preventDefault()
     $('feedback').textContent='三维预览已失去显卡连接，请重新载入工作台并恢复方案。'
   })
-  const api={inspect:showPose,clear,turn,frame,focusProblem,draw:render,upload,points:()=>points,gl,materials,layers,camera,syncFrom,includeHead}
+  const api={inspect:showPose,clear,turn,frame,focusProblem,draw:render,upload,points:()=>points,section28:()=>left&&meshes.length?section28():null,gl,materials,layers,camera,syncFrom,includeHead}
   return api
 }
 

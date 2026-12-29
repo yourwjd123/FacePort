@@ -1,4 +1,5 @@
 """Match the body detail chart at the neck and release into the source's own skin."""
+from compat28 import require_bundle
 import json, hashlib
 import numpy as np
 import UnityPy, cv2
@@ -27,7 +28,7 @@ def body_segments():
 
 def read_detail(game):
     data=(game/'abdata'/(BODY_DETAIL+'.unity3d')).read_bytes()
-    require(hashlib.sha256(data).hexdigest()==BODY_SHA,'身体细节资源版本不匹配')
+    require_bundle('chara/00/ft_detail_b_00',data)
     for o in UnityPy.load(data).objects:
         if o.type.name!='Texture2D':continue
         tex=o.read()
@@ -38,7 +39,7 @@ def read_detail(game):
 
 def read_body_normal(game):
     data=(game/'abdata'/(BODY_DETAIL+'.unity3d')).read_bytes()
-    require(hashlib.sha256(data).hexdigest()==BODY_SHA,'身体细节资源版本不匹配')
+    require_bundle('chara/00/ft_detail_b_00',data)
     for obj in UnityPy.load(data).objects:
         if obj.type.name=='Texture2D':
             tex=obj.read()
@@ -196,7 +197,7 @@ def bake_channels(game,dev,stats):
     # Upper copies have different tangent frames. Fade to flat before they
     # meet. Keep the native perturbation at the physical body contact.
     data=(game/'abdata/chara/30/ft_skin_f_30.unity3d').read_bytes()
-    assert hashlib.sha256(data).hexdigest()=='0fcae493bb1ee1c0c9886f7c58335f71e8707ac003f228c529acefb608d52264'
+    require_bundle('chara/30/ft_skin_f_30',data)
     tex=next(o.read() for o in UnityPy.load(data).objects if o.type.name=='Texture2D' and o.read().m_Name=='cf_head_02_00_n')
     assert tex.m_ColorSpace==0
     native_normals=np.asarray(tex.image.convert('RGBA'))

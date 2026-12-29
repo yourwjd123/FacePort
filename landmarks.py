@@ -19,14 +19,14 @@ def frame(p):
     cx=.6*tip[0]+.4*(left+right)/2
     return np.array([cx,tip[1]+.073*width,tip[2]]),width
 
-def sample_view(p,t,uv,n,stage):
+def sample_view(p,t,uv,n,stage,depth_out=None,depth_limit=None):
     from PIL import Image
     import preview
     center,w=frame(p)
     with Image.open(stage/'face.png') as tex:
         atlas=np.array(tex.crop((0,0,tex.width//2,tex.height//2)))
     im=preview.draw(p,t,0,sz=480,attrs=uv*2,mode='source',zoom=1/w,center=center,
-                    ns=n,light=(0,.1,.94),texture=atlas)
+                    ns=n,light=(0,.1,.94),texture=atlas,depth_out=depth_out,depth_limit=depth_limit)
     return im,center,w
 
 def landmarks(im):
@@ -137,8 +137,8 @@ def verify(z):
             a[0]+.025<b[0]<c[0]-.025 and np.ptp(z[8:,1])<.11,
             '眼口标记重叠或位置异常，请校正眼角与唇缝。')
 
-def measure(stage,mesh,o):
-    im,center,w=sample_view(mesh['p'],mesh['t'],mesh['uv'],mesh['n'],stage)
+def measure(stage,mesh,o,depth_out=None):
+    im,center,w=sample_view(mesh['p'],mesh['t'],mesh['uv'],mesh['n'],stage,depth_out)
     detected,warnings=landmarks(im)
     manual=bool(o.get('landmarks'))
     points=np.asarray(o['landmarks'] if manual else detected)

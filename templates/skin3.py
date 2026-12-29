@@ -1,10 +1,11 @@
+from compat28 import require_bundle
 import UnityPy,hashlib,numpy as np
 from PIL import Image
 from source import source
 from pathlib import Path
 def skin(game,key,cab):
  data=(game/'abdata/chara/30/ft_skin_f_30.unity3d').read_bytes()
- assert hashlib.sha256(data).hexdigest()=='0fcae493bb1ee1c0c9886f7c58335f71e8707ac003f228c529acefb608d52264'
+ require_bundle('chara/30/ft_skin_f_30',data)
  e=UnityPy.load(data);bundle=e.file;f=next(iter(bundle.files.values()))
  pix=np.array(Image.open('dev/face.png'))
  images={'t':Image.fromarray(pix).convert('RGBA'),'n':Image.open('dev/normal.png').convert('RGBA'),'o':Image.open('dev/occlusion.png').convert('RGBA')}
