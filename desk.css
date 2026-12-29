@@ -22,6 +22,18 @@ em,b,output{font-style:normal;color:var(--accent)}.project{margin-left:auto}.pro
 .tabs{padding:3px;background:#0b121d;border-radius:9px;gap:2px;border:1px solid var(--border)}
 .tabs button{border:0;background:transparent;color:var(--muted);padding:5px 15px}
 .tabs button.active{background:#20394a;color:var(--accent)}
+#targets{display:flex;align-items:center;flex:none}
+#targets button{padding-inline:12px;font-weight:600}
+#targets button[aria-pressed=true]{background:#6ae4c8;color:#07231f}
+header .tabs,header .project{white-space:nowrap;flex-wrap:nowrap}
+dialog:has(.phList){width:min(780px,95vw)}
+.phList{max-height:55vh;overflow:auto;margin-top:12px;padding-right:4px}
+.phList nav{justify-content:flex-end}
+.phList .installed{color:var(--accent)}
+.phList .recent{background:#1b2c3c;border-radius:8px;padding-inline:10px!important}
+.phList small{font-variant-numeric:tabular-nums}
+.phList button{padding:6px 10px}
+.phList .remove{color:#ffc794}
 main{height:calc(100dvh - var(--bar) - var(--head));padding:var(--gap) 0;display:grid;grid-template-columns:clamp(254px,20vw,312px) repeat(2,minmax(0,1fr));gap:var(--gap);min-height:0}
 aside,.controls{overflow:auto;min-height:0;overscroll-behavior:contain}
 aside{display:flex;flex-direction:column;gap:10px;padding-right:3px}
@@ -221,4 +233,13 @@ body:has(#desk[hidden]) .project{display:none}
  #d5Dialog[open]{grid-template-rows:auto minmax(370px,1fr) auto}
  .d5Actions button{padding:5px 7px;font-size:13px}
 }
+@media(max-width:1130px){
+ header .tabs button,header .project button,#targets button{padding-inline:7px}
+ header .project{gap:4px}
+}
+@media(max-width:920px){
+ header .tabs button,header .project button,#targets button{padding-inline:5px;font-size:12px}
+ header .project{flex-wrap:wrap}
+}
+@media(max-width:720px){#dialogBody .phList article{align-items:flex-start;flex-direction:column}}
 

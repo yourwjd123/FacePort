@@ -28,3 +28,5 @@ PINS={
     'templates/skin3.py': '09eab4043fa8566fddb939092921d59351b03b09de3d0bfb982b2d61be53eccc',
     'templates/verifyA.py': '47771f46daaa6c0e440b0e0fe44709d9d8104458eda7bc63cb1728687d5d72bc',
 }
+
+PINS.update({'assets/ph31_calibration.npz': '0bbaf1ec5106ceacc1a41ab67484796c3373d502380bab22ce70bd0608dcad0b', 'assets/ph31_ritsuko.npz': '509065614eea318ebbdd1b2df895f3f5bdea8c204115a46866cc75bc2d2e11f2', 'assets/ph31_material31.npz': 'faadf7ff5edecaf4e283e5b30739468a8151246897209a4441e922e6088cc8ba'})

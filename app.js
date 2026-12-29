@@ -2,6 +2,12 @@
 const $=id=>document.getElementById(id), feedback=$('feedback')
 const check=(ok,message)=>{if(!ok)throw Error(message)}
 let ready=false,busy=false,loading=false,dirty=true,model=null,meta=null,info=null
+let target='hs2', lastPH='',lastHS2=false
+const gamePaths={hs2:'',ph:''}
+const isPH=()=>target==='ph'
+const route=name=>isPH()?'ph/'+name:name
+const baseName=()=>isPH()?'律子':'五十嵐 美和'
+const defaultName=()=>isPH()&&info?.filename?.replace(/\.glb$/i,'').trim().slice(0,48)||baseName()
 let levels=Array(12).fill(-.27),slope=.34,angles=[0,0,0],offset=[0,.07,0],factor=1,shift=null,neckTrim=0,baseOpt=null
 let drive='',kind='hair',strength=1,rootHold=.5,parts={},paint={hair:[],skin:[]}
 let trimHair=false,landmarks=[]
@@ -33,8 +39,9 @@ const json=async(path,o={})=>JSON.parse(await request(path,JSON.stringify(o)))
 function encoded(file){return !file?'':new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.onerror=()=>no(Error('无法读取文件'));r.readAsDataURL(file)})}
 function where(){
  const active=busy||loading
+ const output=isPH()?'生成后可选择安装到 PlayHome':$('install').checked?'将同时复制到游戏目录，请退出游戏':'接合检查通过 · 仅保存到本地'
  const status=active?(lastLabel||taskName||'正在处理')+' · '+Math.floor((Date.now()-started)/1000)+' 秒':
-  pendingBrush?'发束已更改 · 确认涂选后更新预览':!model?'请导入 GLB 或载入方案':dirty?'请更新预览':!meta?.ticket?'请先处理预览提示':!ready?'请核验游戏目录后生成':message||($('install').checked?'将同时复制到游戏目录，请退出游戏':'接合检查通过 · 仅保存到本地')
+  pendingBrush?'发束已更改 · 确认涂选后更新预览':!model?'请导入 GLB 或载入方案':dirty?'请更新预览':!meta?.ticket?'请先处理预览提示':!ready?'请核验游戏目录后生成':message||output
  $('where').textContent=$('where').title=status
  $('operation').className=active?'running':!$('make').disabled?'eligible':''
 }
@@ -61,13 +68,14 @@ function showDrive(wait,invalid){
   btn.disabled=invalid
   btn.setAttribute('aria-pressed',String(btn.dataset.pose===selector.value))
  }
- if(selector.dataset.drive!==drive){
+ if(selector.dataset.drive!==drive||selector.dataset.game!==target){
   selector.dataset.drive=drive
-  selector.replaceChildren(new Option('接合 · 源模眼',''))
+  selector.dataset.game=target
+  selector.replaceChildren(new Option(isPH()?'接合 · 中性':'接合 · 源模眼',''))
   const poses={rest:'中性 · 模拟眼',blink:'闭眼',open:'张口',smile:'笑容',brow:'眉部',squint:'笑眼',wink:'单眼眨眼',a:'口型 A',i:'口型 I',u:'口型 U',e:'口型 E',o:'口型 O',gazeLeft:'视线 · 画面左',gazeRight:'视线 · 画面右',gazeUp:'视线 · 上',gazeDown:'视线 · 下'}
-  for(const [value,label] of Object.entries(poses))selector.add(new Option(label,value))
+  for(const [value,label] of Object.entries(poses))selector.add(new Option(isPH()&&value==='rest'?'正视':label,value))
  }
- $('driveNote').textContent=generic?'先核对眼口定位，再从动作菜单检查视线和闭眼。动作预览模拟虹膜，成品使用游戏眼材质和眼骨。':
+ $('driveNote').textContent=generic?(isPH()?'核对眼口定位，再从动作菜单检查视线和闭眼。眼部光泽和视线以女编实测为准。':'先核对眼口定位，再从动作菜单检查视线和闭眼。动作预览模拟虹膜，成品使用游戏眼材质和眼骨。'):
    kind==='bald'?'保留源模的静态表情，搭配游戏发型。':trimHair?'仅保留裁线上方的头部和发束。':'保留裁线上方的头部和整束头发。'
  $('d5Panel').hidden=!generic
  if(!generic)return
@@ -122,13 +130,14 @@ function refresh(){
  showDrive(wait,invalid)
  showHeight()
  $('make').disabled=invalid||!ready
- for(const id of ['game','verify','report28','browse','manager','open','model','kind','file','name','mod','install','cover','clearCover','storage','update','plans','last'])$(id).disabled=wait
+ for(const id of ['game','verify','report28','browse','manager','phManager','open','model','kind','file','name','mod','install','cover','clearCover','storage','update','plans','last'])$(id).disabled=wait
+ $('hs2Target').disabled=$('phTarget').disabled=wait||pendingBrush
  $('tools').disabled=$('heightTools').disabled=$('save').disabled=no
  $('shift').disabled=shift===null
  $('hairTools').disabled=no||bald;$('hairTools').hidden=bald;$('baldNote').hidden=!bald
  $('paintBox').hidden=bald
  $('undo').disabled=no||!historyCuts.length;$('redo').disabled=no||!future.length
- $('material').disabled=invalid||!ready
+ $('material').disabled=invalid||!ready||isPH()
  $('weight').disabled=$('swing').disabled=invalid||!meta?.hair
  // Keep the preview inspectable even when the quality gate blocks export.
  $('hair').disabled=no||dirty||!meta?.hair
@@ -208,7 +217,7 @@ const draw=()=>{source.draw();right.draw()}
 function legend(){
  const active=[]
  if($('weight').checked)active.push('蓝色固定 · 青绿过渡 · 橙色可动')
- if($('poseCheck').value&&isD5())active.push('眼球示意，游戏内由原生眼骨控制')
+ if($('poseCheck').value&&isD5())active.push(isPH()?'眼球动作示意，材质和视线以游戏为准':'眼球示意，游戏内由原生眼骨控制')
  if($('swing').checked)active.push('按骨骼权重试摆，未模拟碰撞')
  if($('material').checked)active.push('头部遮蔽与法线、身体原生遮蔽 · 近似光照')
  $('legend').textContent=active.join('。')
@@ -380,7 +389,7 @@ async function update(initial=false,suggest=false,resetPoint=null,exactCut=false
  $('error').textContent=$('warning').textContent=$('stats').textContent=''
  try{
   await autoJob
-  const o=opt(),buf=await (await post('preview',JSON.stringify({...o,suggest,sourcePose,resetPoint,exactCut}))).arrayBuffer()
+  const o=opt(),buf=await (await post(route('preview'),JSON.stringify({...o,suggest,sourcePose,resetPoint,exactCut}))).arrayBuffer()
   const n=new Uint32Array(buf,0,1)[0]
   meta=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,4,n)));levels=meta.levels;slope=meta.slope
   if(meta.cut28){
@@ -419,9 +428,9 @@ async function update(initial=false,suggest=false,resetPoint=null,exactCut=false
    skinSeed!==null?'请重选颈部皮肤或恢复自动选择':/皮肤|前颈边界/.test(meta.error)?'请点选左侧的颈部皮肤':'请调整裁切位置'+(kind==='hair'?'或发束分组':'')
   $('error').textContent=meta.error||meta.issue
   $('warning').textContent=meta.warning||''
-  $('state').textContent=meta.ticket?'截取检查通过':'需要调整'
+  $('state').textContent=meta.hairContact?'发束有穿插':meta.ticket?'截取检查通过':'需要调整'
   if(painted&&meta.ticket)notify('发束涂选已确认，接合预览已更新。')
-  $('state').classList.toggle('warn',!meta.ticket)
+  $('state').classList.toggle('warn',!meta.ticket||!!meta.hairContact)
   $('stats').textContent=meta.error?'':'头部 '+meta.tri.toLocaleString()+' 面 · '+(meta.hair?'源模发束':kind==='bald'?'游戏发型':'未分离发束')+(meta.cached?' · 已复用预览':'')
   $('captureStats').textContent=captureSummary(meta)
   $('status').textContent=meta.raw.toLocaleString()+' 面 · '+(meta.auto?'已自动校正':'请手动校正朝向')
@@ -450,7 +459,7 @@ function showThumb(data='',name=''){
  $('thumb').title=name
 }
 function saveInfo(title='',auto=false){
- return request('save',JSON.stringify({...opt(),...cardFields(),title,auto}))
+ return request('save',JSON.stringify({...opt(),...cardFields(),title,auto,target}))
 }
 function scheduleSave(){
  clearTimeout(saveTimer)
@@ -501,7 +510,7 @@ function replaceModel(data){
  $('hint').textContent='正在生成预览';$('empty').textContent='等待裁切'
  $('warning').textContent=$('error').textContent=$('stats').textContent=$('hairInfo').textContent=''
  $('state').textContent='等待计算';$('status').textContent='正在校正模型'
- $('cover').value='';$('name').value=info.card?.name??'五十嵐 美和'
+ $('cover').value='';$('name').value=info.card?.name??defaultName()
  $('file').value=info.card?.file??info.proposed;$('mod').value=info.card?.mod??info.proposed
  showThumb(info.card?.cover,info.card?.coverName)
  $('install').checked=false;$('sourceHair').value='solid'
@@ -535,7 +544,7 @@ $('poseCheck').onchange=()=>task(async()=>{
  resetDiagnostics()
  const pose=$('poseCheck').value
  try{
-  const bytes=pose?await(await post('pose',JSON.stringify({...opt(),ticket:meta.ticket,pose}))).arrayBuffer():null
+  const bytes=pose?await(await post(route('pose'),JSON.stringify({...opt(),ticket:meta.ticket,pose}))).arrayBuffer():null
   right.inspect(bytes);legend()
   $('rightTitle').textContent=pose?'动作检查':'接合预览'
  }catch(e){right.inspect(null);$('poseCheck').value='';$('rightTitle').textContent='接合预览';throw e}
@@ -676,32 +685,77 @@ window.addEventListener('keydown',e=>{
   $(e.key.toLowerCase()==='s'?'save':e.key.toLowerCase()==='y'||e.shiftKey?'redo':'undo').click()
  }
 })
+// A preview ticket, body textures and game verification belong to one game only.
+// The source, paint IDs, cut controls, pose and landmarks are shared.
+async function chooseTarget(next,recalculate=true){
+ const useDefault=$('name').value===defaultName()
+ target=next
+ const ph=isPH()
+ try{localStorage.setItem('faceport.target',target)}catch{}
+ $('phTarget').setAttribute('aria-pressed',String(ph))
+ $('hs2Target').setAttribute('aria-pressed',String(!ph))
+ $('baseCard').textContent='底卡 · '+baseName()
+ if(useDefault)$('name').value=defaultName()
+ $('coverHint').textContent=ph?'居中裁剪至律子底卡尺寸，留空自动生成头模缩略图。':'居中裁剪至底卡尺寸，留空沿用初始卡封面。'
+ $('nameLabel').textContent=ph?'成品名称 · 工作台内':'游戏内姓名'
+ for(const id of ['manager','fileRow','modRow','installRow','materialRow'])$(id).hidden=ph
+ $('phManager').hidden=$('phNote').hidden=!ph
+ $('make').textContent=ph?'生成 PlayHome 成品':'生成人物卡和Mod'
+ $('open').textContent=ph?(lastPH?'打开本次成品':'管理成品'):lastHS2?'打开本次成品':'打开成品目录'
+ $('install').checked=$('material').checked=false
+ $('game').value=gamePaths[target]
+ ready=false;message='';materialTicket='';sourcePose='';dirty=true
+ $('ok').textContent='待核验';$('ok').classList.remove('good')
+ if(model){
+  resetDiagnostics();meta=baseOpt=null
+  source.clear();right.clear();faceMask=baseMask=boneData=null
+  $('poseCheck').value='';$('rightTitle').textContent='接合预览'
+  $('stats').textContent=$('warning').textContent=$('error').textContent=$('hairInfo').textContent=''
+ }
+ refresh()
+ if($('game').value){
+  try{await verify()}catch(e){notify(e.message,true)}
+ }
+ if(model&&recalculate)await update(true)
+}
+function switchTarget(next){
+ if(next===target||busy||loading||drag||pendingBrush)return
+ if($('desk').hidden){
+  $('workspace').click()
+  if($('desk').hidden)return
+ }
+ gamePaths[target]=$('game').value
+ return task(()=>chooseTarget(next),'切换目标游戏')
+}
+$('phTarget').onclick=()=>switchTarget('ph')
+$('hs2Target').onclick=()=>switchTarget('hs2')
 async function verify(){
  ready=false;$('ok').textContent='正在校验…'
- try{$('game').value=await request('check',$('game').value);const report=await json('diagnostics');const count=report.assets.filter(x=>x.status!=='exact').length;$('ok').textContent=count?'兼容通过 · '+count:'已核验';ready=true}
+ try{$('game').value=gamePaths[target]=await request(route('check'),$('game').value);const report=isPH()?{assets:[]}:await json('diagnostics');const count=report.assets.filter(x=>x.status!=='exact').length;$('ok').textContent=count?'兼容通过 · '+count:'已核验';ready=true}
  finally{$('ok').classList.toggle('good',ready);if(!ready)$('ok').textContent='待核验'}
 }
 $('report28').onclick=()=>task(async()=>{
- const report=await json('diagnostics')
+ const report=await json(route('diagnostics'))
  if(meta){
   const {raw,tri,hairFaces,driveFrames,realCount,fit,slope,depth28,diagnostics:d,hairInfo:h}=meta
-  report.preview={raw,tri,hairFaces,driveFrames,realCount,fit,slope,depth28,kind,drive,
+  report.preview={tone29:meta.tone29,raw,tri,hairFaces,driveFrames,realCount,fit,slope,depth28,kind,drive,
    passed:!!meta.ticket&&!dirty,dirty,recovery:meta.cut28?.method,
    status:meta.error?'geometry':meta.issue?(meta.d5?'landmarks':'neck'):dirty?'pending':'ready',
    hair:{vertices:h?.vertices,below:h?.fringe?.below,active:h?.fringe?.active,added:h?.completion26?.added,reduced:h?.reduction28},
    neck:d&&{before:d.before,after:d.after,beforeFold:d.beforeFold,afterFold:d.afterFold,groups:d.groups}}
  }
  const blob=new Blob([JSON.stringify(report,null,2)],{type:'application/json'})
- const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='FacePort-M2.8-diagnostics.json';a.click()
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='FacePort-M3.1-diagnostics.json';a.click()
  setTimeout(()=>URL.revokeObjectURL(a.href),5000)
 },'导出诊断')
-$('verify').onclick=()=>task(verify,'核验游戏资源')
+async function verifyAndRefresh(){await verify();if(isPH()&&model)await update(false)}
+$('verify').onclick=()=>task(verifyAndRefresh,'核验游戏资源')
 $('game').oninput=()=>{
  ready=false;$('ok').classList.remove('good');$('ok').textContent='待核验'
  $('material').checked=false;materialTicket='';legend();refresh();draw()
 }
-$('browse').onclick=()=>task(async()=>{const s=await request('browse');if(s){$('game').value=s;$('game').oninput();await verify()}},'选择游戏目录')
-$('open').onclick=()=>task(()=>request('open'),'打开本地成品')
+$('browse').onclick=()=>task(async()=>{const s=await request('browse');if(s){$('game').value=s;$('game').oninput();await verifyAndRefresh()}},'选择游戏目录')
+$('open').onclick=()=>task(()=>!isPH()?request('open'):lastPH?phRequest('open',lastPH):phLibrary(),'打开本地成品')
 $('install').onchange=()=>{message='';where()}
 $('cover').onchange=()=>task(async()=>{
  const f=$('cover').files[0]
@@ -718,11 +772,20 @@ $('cover').onchange=()=>task(async()=>{
 $('clearCover').onclick=()=>{$('cover').value='';showThumb();changedCard()}
 for(const k of ['file','mod','name'])$(k).oninput=changedCard
 $('make').onclick=()=>task(async()=>{
+ if(isPH()){
+  const result=await json('ph/generate',{...opt(),ticket:meta.ticket,checkedGame:phPath(),card:{...cardFields(),install:false,game:phPath()}})
+  check(result.id&&result.dir,'生成结果缺少成品信息，请打开「成品与插件」核对。')
+  lastPH=result.id
+  message='已保存到本地 · '+(result.name||result.id)
+  $('open').textContent='打开本次成品'
+  await phLibrary(result)
+  return
+ }
  const install=$('install').checked
  if(install&&!confirm('生成后复制人物卡和 Mod 到下列游戏目录，请先退出游戏。\n'+$('game').value+'\n'+$('file').value+'.png\n'+$('mod').value+'.zipmod'))return
  const text=await request('generate',JSON.stringify({...opt(),...cardFields(),ticket:meta.ticket,checkedGame:$('game').value,install}))
  message='已生成 '+$('file').value+'.png 和 '+$('mod').value+'.zipmod'
- notify(text,text.includes('未完成'));$('open').textContent='打开本次成品'
+ lastHS2=true;notify(text,text.includes('未完成'));$('open').textContent='打开本次成品'
 },'准备生成')
 const dlg=$('dialog'),panel=$('dialogBody')
 function openBox(title){
@@ -743,6 +806,63 @@ function button(text,action,parent=panel){
  return el
 }
 $('closeDialog').onclick=()=>dlg.close()
+const phPath=()=>isPH()&&ready?$('game').value:''
+const phRequest=(action,id)=>json('ph/'+action,{id,checkedGame:phPath()})
+async function phLibrary(generated=null){
+ const path=phPath()
+ let data,failure=''
+ try{data=await json('ph/list',{checkedGame:path})}
+ catch(e){
+  if(!generated)throw e
+  failure=e.message
+  data={items:[generated],verified:false}
+ }
+ const verified=!!path&&data.verified
+ openBox(generated?'PlayHome · 已保存到本地':'PlayHome · 成品与插件')
+ node('p',verified?'游戏目录　'+(data.game||path):'请先在工作台核验 PlayHome 根目录，再管理安装或启动女编。')
+ if(verified)node('p','安装或移除前请退出游戏。移除只处理登记的游戏副本，保留本地成品。')
+ if(!data.items.length)node('p','暂无本地成品。导入 GLB 调整预览，点击「生成 PlayHome 成品」。')
+ const list=node('div','');list.className='phList'
+ const current=generated?.id||lastPH
+ for(const item of data.items){
+  const row=node('article','',list),label=node('div',item.name||item.id,row)
+  if(item.id===current){row.className='recent';list.prepend(row)}
+  const state=node('small',verified?(item.installed?'已安装':'仅本地'):'安装状态未核验',label)
+  if(verified&&item.installed)state.className='installed'
+  const file=(item.card||'').split(/[\\/]/).pop()
+  if(item.created)node('small',[item.dynamic?'动态':'静态',item.hair?'带发':'光头',item.created.replace('T',' ')].join(' · '),label)
+  node('small',[file,item.dir].filter(Boolean).join('\n'),label)
+  const actions=node('nav','',row)
+  const run=async action=>{
+   check(isPH()&&path===phPath(),'游戏目录已变化，请重新打开成品列表。')
+   const install=action==='install',remove=action==='remove'
+   if(install||remove){
+    const notice=install?'安装人物卡、头模数据和配套插件？请先退出游戏。':
+     '移除游戏中的这套人物卡和头模数据？移除最后一套时也会清理本版新装的共享插件，保留原有插件。请先退出游戏。'
+    if(!confirm([notice,path,item.name,file].join('\n')))return
+   }
+   $('closeDialog').disabled=true
+   $('dialogMsg').textContent=install?'正在安装…':remove?'正在移除…':'正在打开…'
+   try{
+    const result=await phRequest(action,item.id)
+    if(install||remove)await phLibrary()
+    $('dialogMsg').textContent=result.message||''
+   }finally{$('closeDialog').disabled=false}
+  }
+  button('打开目录',()=>run('open'),actions)
+  if(verified&&item.installed){
+   button('启动女编',()=>run('launch'),actions).className='primary'
+   button('移除',()=>run('remove'),actions).className='remove'
+  }else{
+   const install=button('安装到游戏',()=>run('install'),actions)
+   install.disabled=!verified
+   if(verified)install.className='primary'
+  }
+ }
+ $('dialogMsg').textContent=failure
+}
+dlg.addEventListener('cancel',event=>{if($('closeDialog').disabled)event.preventDefault()})
+$('phManager').onclick=()=>task(()=>phLibrary(),'读取 PlayHome 成品')
 $('save').onclick=()=>{
  openBox('保存方案')
  node('p','保存头模、表情设置、五官定位、裁线、颈部选点、发束、姿态和人物卡设置。重新载入时自动安装保持关闭。')
@@ -757,6 +877,7 @@ function loadPlan(id){
  dlg.close()
  return switchEdit(()=>task(async()=>{
   const data=await json('load',{id})
+  if(data.target&&data.target!==target)await chooseTarget(data.target==='ph'?'ph':'hs2',false)
   replaceModel(data)
   await update(true,false)
  },'正在恢复编辑'))
@@ -767,7 +888,7 @@ async function planList(){
  if(!items.length)node('p','没有已保存的方案。导入 GLB 后会自动记录上次编辑。')
  for(const item of items){
   const row=node('article',''),text=node('div',item.name,row)
-  node('small',item.file+' · '+(item.kind==='hair'?'带发':'光头')+'\n'+item.time,text)
+  node('small',(item.target==='ph'?'PlayHome':'HS2')+' · '+item.file+' · '+(item.kind==='hair'?'带发':'光头')+'\n'+item.time,text)
   button(item.available?'载入':'源模缺失',()=>loadPlan(item.id),row).disabled=!item.available
   button('移除',async()=>{
    if(confirm('将该方案移到本地备份目录？\n'+item.name)){
@@ -827,7 +948,9 @@ feedback.title='点击收起'
 defaults();display();refresh()
 task(async()=>{
  const c=await (await fetch('/config')).json()
- $('game').value=c.game;$('last').hidden=!c.last
- if(c.game)await verify()
+ gamePaths.hs2=c.game||'';gamePaths.ph=c.phGame||'';$('last').hidden=!c.last
+ let chosen=c.target
+ try{chosen=localStorage.getItem('faceport.target')||chosen}catch{}
+ await chooseTarget(/^(ph|playhome)$/i.test(chosen)?'ph':'hs2')
 },'准备本地工作台')
 

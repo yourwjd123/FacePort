@@ -97,7 +97,7 @@ def _sample(C,uv):
     return np.vstack([cv2.remap(C,(q[None]*len(C)-.5).astype('f'),None,cv2.INTER_LINEAR,
                                   borderMode=cv2.BORDER_REPLICATE)[0] for q in np.array_split(uv,len(uv)//24000+1)])
 
-def color(C,p,f,band,U,r,eligible,stats,stage):
+def color(C,p,f,band,U,r,eligible,stats,stage,inner_uv=()):
     start=np.flatnonzero(band)[0]
     require(len(eligible)==start,'颈部区域记录缺失，请重新裁切')
     F=f[(f<start).all(1)]
@@ -112,6 +112,8 @@ def color(C,p,f,band,U,r,eligible,stats,stage):
     r1=np.median(np.linalg.norm(top-center,axis=1))
     require(0<r0<r1 and np.max(p[:start,7])<center[1]-r1,'颈带图集与源贴图重叠，请重新导入')
     tone=C[tuple((center[::-1]*L).astype(int))].astype(float)
+    import tone29
+    upper,rim=tone29.estimate(C,p[:start],F,U,eligible,w,tone,stats)
     mask,guard,unused,padding,outer_padding=_paint(p[:start,6:8],F,eligible,w,L)
     # Do not repaint very dark hair, jewellery, or high-chroma props sharing the neck chart.
     yy,xx=np.where(mask>0)
@@ -127,7 +129,18 @@ def color(C,p,f,band,U,r,eligible,stats,stage):
     gain=mask[yy,xx]*np.where(unused[yy,xx],1.,skin+(1.-skin)*contact)
     info['contactRescue']=int(((contact>0)&(skin<1)&~unused[yy,xx]).sum())
     mask[yy,xx]=gain
-    new=np.rint(src+(tone-src)*gain[:,None]).clip(0,255).astype('u1')
+    # The measured low-frequency shade continues across the cut. Reduce
+    # edits away from the lip, retaining skin texture and the jaw's shadow.
+    tri=F[eligible[F].all(1)&(w[F].max(1)>0)]
+    target29=tone29.targets(p[:start],tri,np.column_stack((xx,yy)),L,upper)
+    # End the diffuse transfer softly at protected triangles. Their UV
+    # border can run straight across the visible cheek on coarse models.
+    guard_distance=cv2.distanceTransform((~guard).astype('u1'),cv2.DIST_L2,3)[yy,xx]
+    taper=smooth(guard_distance/np.clip(L*.005,4,28))
+    gain29=gain*(.30+.70*gain)*np.maximum(taper,smooth((gain-.62)/.27))
+    new=np.rint(src+(target29-src)*gain29[:,None]).clip(0,255).astype('u1')
+    info['sourceEditMean']=float(np.mean(np.abs(new-src))) if len(src) else 0.
+    tone=rim
     C[yy,xx]=new
     assert not guard[yy,xx].any()
     # Match both seam copies after the retained skin has been corrected.
@@ -148,7 +161,7 @@ def color(C,p,f,band,U,r,eligible,stats,stage):
     if len(absent):
         theta_fill=np.arctan2(*(top[absent]-center).T)
         a=np.r_[a,theta_fill]
-        end=np.vstack([end,np.broadcast_to(tone,(len(absent),3))])
+        end=np.vstack([end,tone29.circular(upper,theta_fill)])
     pad=(r1-r0)*.43
     x0,y0=np.floor((center-r1-pad)*L).astype(int)
     x1,y1=np.ceil((center+r1+pad)*L).astype(int)
@@ -158,14 +171,14 @@ def color(C,p,f,band,U,r,eligible,stats,stage):
     theta=np.arctan2(dx,dy);rad=np.hypot(dx,dy)
     target=np.stack([np.interp(theta,a,c,period=2*np.pi) for c in end.T],axis=-1)
     # Flat inner border, then gently ease into the retained skin and pad the outer chart.
-    blend=smooth(((rad-r0)/(r1-r0)-.49)/.43)
+    blend=tone29.bridge_fraction(rad,r0,r1,inner_uv,center,stats)
     C[y0:y1,x0:x1]=np.rint(tone+(target-tone)*blend[:,:,None]).clip(0,255).astype('u1')
     # Reuse the very same restricted field in the occlusion pass. The native UV
     # island is separate. The lower strip contains only the bridge and rear patch.
     from PIL import Image
     mask[y0:y1,x0:x1]=1
     Image.fromarray(np.rint(mask*255).astype('u1')).save(stage/'collar.png',compress_level=1)
-    info.update(tone_version=3,padding=padding,outer_padding=outer_padding,body_rgb=tone.tolist(),upper_samples=int(keep.sum()),changed_source_texels=int(np.any(new!=src,axis=1).sum()),
+    info.update(tone_version=6,padding=padding,outer_padding=outer_padding,body_rgb=tone.tolist(),upper_samples=int(keep.sum()),changed_source_texels=int(np.any(new!=src,axis=1).sum()),
                 protected_texels=int(guard.sum()),protected_edits=0,uv_center=center.tolist(),radius_uv=[float(r0),float(r1)],
                 upper_abs_delta=float(np.abs(end[:keep.sum()]-tone).mean()),chart=[int(t) for t in (x0,y0,x1,y1)])
     if not info['changed_source_texels']:info['notice']='源贴图缺少独立可用的颈部像素，仅处理过渡带。'

@@ -172,7 +172,7 @@ def list_plans(root):
         try:
             item=load(p);key=p.stem
             plan_path(root,key)
-            rows.append(dict(id=key,name=item['name'],file=item['file'],time=item['time'],
+            rows.append(dict(id=key,name=item['name'],file=item['file'],time=item['time'],target=item.get('target','hs2'),
                              kind=item['options']['kind'],available=blob(root,item['sha']).is_file()))
         except (OSError,ValueError,KeyError,TypeError):continue
     return sorted(rows,key=lambda row:(row['id']=='last',row['time']),reverse=True)
@@ -185,7 +185,8 @@ def save(root,model,o,params):
     card={k:str(o.get(k,'')) for k in ('file','mod','name','cover','coverName')}
     if len(card['cover'])>24*1024**2:raise ValueError('保存方案时封面应小于 18 MiB')
     record=dict(version=1,sha=model.sha,file=model.filename,time=datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
-                name=name,options={k:v for k,v in params.items() if k!='key'},card=card)
+                name=name,options={k:v for k,v in params.items() if k!='key'},card=card,
+                target='ph' if o.get('target')=='ph' else 'hs2')
     with guard(root):
         _child(root,'方案')
         if not _file(blob(root,model.sha)):raise ValueError('模型缓存已失效，请重新导入后再保存。')
@@ -239,7 +240,7 @@ def _plans(root):
 
 _TEXTURES={'body.png','source.png','alpha.png','display.png'}
 _DRIVE={'A.npz','native_band.npz','generic.npz','d5.json','d5map.npz','ocular.npz'}
-_PREVIEW={'A.npz','native_band.npz','vertex_map.npz','vertex_map.json','quality.json',
+_PREVIEW={'body.png','A.npz','native_band.npz','vertex_map.npz','vertex_map.json','quality.json',
           'comparison24.json','shading.json','rigid.npy','face.png','collar.png','locks.npz','hair_reference26.npy','tinted26.png',
           'normal.png','occlusion.png','native_edges.npz','d5face.png'}
 _BAKE=_TEXTURES|_DRIVE|_PREVIEW|{'AHD.png','outer.npz','eyeballs.npz','mips.json',
@@ -254,7 +255,12 @@ def _owned(relative,is_dir,meta,imports):
     parts=relative.parts
     parent,name=parts[:-1],parts[-1]
     if imports:
-        if not parent:return name in ({'v0','v1'} if is_dir else _TEXTURES)
+        if not parent:return name in ({'v0','v1','ph-current'} if is_dir else _TEXTURES)
+        if parent==('ph-current',):
+            return not is_dir and name in {
+                'anchors.png','body.png','clear.bin','eye0.bin','eye1.bin','eyes.png','face.png',
+                'hair.bin','hair.png','head.bin','head.png','head_spec.png','input.png',
+                'marks.json','metrics.json','motion.bin','neckguard.bin'}
         if parent[0] not in ('v0','v1'):return False
         if len(parent)==1:
             return name=='drive' if is_dir else name in _PREVIEW

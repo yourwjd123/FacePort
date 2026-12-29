@@ -1,4 +1,4 @@
-/* FacePort M2.4 · local preview. The source triangle order is the GLB import order.
+/* FacePort M3.1 · local preview. The source triangle order is the GLB import order.
    Picking, visibility and display share one transform and the same alpha cutoff.
    The swing preview only deforms GPU vertices. No edit or export uses that pose. */
 'use strict'
@@ -35,6 +35,7 @@ function renderer(canvas,ink,left){
     uniform highp sampler2D assignment;
     uniform bool zones,trimEnds;
     uniform highp float cutSlope;
+    uniform bool signedCut;
     uniform vec4 cutKnots[12];
     out float cutDistance;
     out vec3 pos, normal;
@@ -61,7 +62,7 @@ function renderer(canvas,ink,left){
           float t=mod(a,12.),d=fract(t),r=1.-d;
           vec4 k=cutKnots[int(t)%12];
           float h=k.x*(1.+2.*d)*r*r+k.y*(3.-2.*d)*d*d+k.z*d*r*r-k.w*d*d*r;
-          cutDistance=p.y-h+cutSlope*z;
+          cutDistance=(signedCut?mark:p.y)-h+cutSlope*z;
           if(abs(cutDistance)<1.e-6)cutDistance=1.e-6;
         }
       }else if(kind==3){
@@ -192,7 +193,8 @@ function renderer(canvas,ink,left){
     at+=36*count
     const indices=new Uint32Array(buf,at,len)
     at+=len*4
-    const mesh={vao:gl.createVertexArray(),v:gl.createBuffer(),len,end:at}
+    const stride=left&&!isPH()?8:9
+    const mesh={vao:gl.createVertexArray(),v:gl.createBuffer(),len,end:at,stride}
     try{
       gl.bindVertexArray(mesh.vao)
       gl.bindBuffer(gl.ARRAY_BUFFER,mesh.v)
@@ -201,16 +203,16 @@ function renderer(canvas,ink,left){
         // Draw source as triangle soup for exact integer face IDs, without an
         // expanded CPU copy of the full GLB. Smaller right meshes stay indexed.
         check(len%3===0&&len/3<=0xffffff,'源网格三角面数量超出拾取范围')
-        gl.bufferData(gl.ARRAY_BUFFER,32*len,gl.STATIC_DRAW)
+        gl.bufferData(gl.ARRAY_BUFFER,4*stride*len,gl.STATIC_DRAW)
         graphError()
-        const chunk=new Float32Array(Math.min(49152,len)*8)
+        const chunk=new Float32Array(Math.min(49152,len)*stride)
         for(let start=0;start<len;start+=49152){
           const n=Math.min(49152,len-start)
           for(let i=0;i<n;i++){
             const v=indices[start+i]*9
-            for(let k=0;k<8;k++)chunk[8*i+k]=data[v+k]
+            for(let k=0;k<stride;k++)chunk[stride*i+k]=data[v+k]
           }
-          gl.bufferSubData(gl.ARRAY_BUFFER,32*start,chunk,0,n*8)
+          gl.bufferSubData(gl.ARRAY_BUFFER,4*stride*start,chunk,0,n*stride)
         }
       }else{
         gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW)
@@ -219,8 +221,8 @@ function renderer(canvas,ink,left){
         gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,indices,gl.STATIC_DRAW)
       }
       for(const [i,k,offset] of [[0,3,0],[1,3,12],[2,2,24],[3,1,32]]){
-        if(left&&i===3)continue
-        gl.vertexAttribPointer(i,k,gl.FLOAT,false,left?32:36,offset)
+        if(stride===8&&i===3)continue
+        gl.vertexAttribPointer(i,k,gl.FLOAT,false,stride*4,offset)
         gl.enableVertexAttribArray(i)
       }
       if(hair){
@@ -310,7 +312,9 @@ function renderer(canvas,ink,left){
       bind(0,tex)
       gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL,gl.NONE)
       for(const k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE)
-      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,bitmap||img)
+      // PH skin alpha encodes a shader parameter. Only the hair uses actual opacity.
+      const format=url.startsWith('/ph/')&&!url.endsWith('/source')?gl.RGB:gl.RGBA
+      gl.texImage2D(gl.TEXTURE_2D,0,format,format,gl.UNSIGNED_BYTE,bitmap||img)
       gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)
       gl.generateMipmap(gl.TEXTURE_2D)
       graphError()
@@ -354,8 +358,9 @@ function renderer(canvas,ink,left){
         parts.push(part);at=part.end
       }
       for(let i=0;i<n;i++){
-        if(!next[i]||!left&&i===0){
-          next[i]=await texture('/'+key+'/'+(left?'source':['face','body','source'][i]))
+        if(!next[i]||!left&&(i<2||isPH())){
+          const prefix=!left&&isPH()?'/ph/':'/'
+          next[i]=await texture(prefix+key+'/'+(left?'source':['face','body','source'][i]))
           fresh.push(next[i])
           check(id===revision&&model===key,'预览已改变，请重算。')
         }
@@ -413,8 +418,14 @@ function renderer(canvas,ink,left){
     gl.uniform1i(uni('zones'),showZones)
     if(showZones){
       gl.uniform1i(uni('trimEnds'),kind==='hair'&&trimHair)
-      gl.uniform1f(uni('cutSlope'),slope)
-      gl.uniform4fv(uni('cutKnots[0]'),levels.flatMap((h,i)=>[h,levels[(i+1)%12],tangent(levels,i),tangent(levels,i+1)]))
+      // PH supplies exact signed distances in the ninth component. During
+      // a drag only apply the changes relative to that uploaded surface.
+      const relative=isPH()&&baseOpt
+      const knots=a=>a.flatMap((h,i)=>[h,a[(i+1)%12],tangent(a,i),tangent(a,i+1)])
+      const baseline=relative&&knots(baseOpt.levels)
+      gl.uniform1i(uni('signedCut'),!!relative)
+      gl.uniform1f(uni('cutSlope'),slope-(relative?baseOpt.slope:0))
+      gl.uniform4fv(uni('cutKnots[0]'),knots(levels).map((v,i)=>baseline?v-baseline[i]:v))
     }
     gl.uniform1i(uni('swinging'),swing())
     if(swing())animation(meshes[2].pivots,performance.now()/1000)
@@ -577,11 +588,11 @@ function renderer(canvas,ink,left){
     const mesh=meshes[0]
     if(skinSeed===null||skinSeed>=mesh.len/3)return
     if(mesh.anchorId!==skinSeed){
-      const tri=new Float32Array(24)
+      const stride=mesh.stride,tri=new Float32Array(3*stride)
       gl.bindBuffer(gl.ARRAY_BUFFER,mesh.v)
-      gl.getBufferSubData(gl.ARRAY_BUFFER,skinSeed*3*32,tri)
+      gl.getBufferSubData(gl.ARRAY_BUFFER,skinSeed*3*stride*4,tri)
       mesh.anchorId=skinSeed
-      mesh.anchor=[0,1,2].map(i=>(tri[i]+tri[8+i]+tri[16+i])/3)
+      mesh.anchor=[0,1,2].map(i=>(tri[i]+tri[stride+i]+tri[2*stride+i])/3)
     }
     const p=project(mesh.anchor),[x,y]=p
     ctx.save()
@@ -710,7 +721,14 @@ function renderer(canvas,ink,left){
     // on both synced views so a small imported head cannot fill the frame.
     if(!left&&meshes[1]){
       const a=meshes[1].bounds
-      if(a&&Number.isFinite(a[0])){include(b,a[0],a[1],a[2]);include(b,a[3],a[4],a[5])}
+      const head=meshes[0]?.bounds
+      if(isPH()&&head&&a&&Number.isFinite(a[0])&&head[4]>head[1]){
+        // The calibration mesh may include extended arms or a full torso.
+        // Frame only the shoulders and upper chest relative to this head.
+        const h=head[4]-head[1],x=(head[0]+head[3])/2,z=(head[2]+head[5])/2
+        include(b,Math.max(a[0],x-1.25*h),Math.max(a[1],head[1]-.78*h),Math.max(a[2],z-h))
+        include(b,Math.min(a[3],x+1.25*h),a[4],Math.min(a[5],z+h))
+      }else if(a&&Number.isFinite(a[0])){include(b,a[0],a[1],a[2]);include(b,a[3],a[4],a[5])}
     }
     for(const m of [meshes[0],meshes[2]]){
       const a=m?.bounds
@@ -721,6 +739,15 @@ function renderer(canvas,ink,left){
   function frame(close){
     center=close?[0,-.18,.05]:[0,.25,0]
     scale=close?.83:.34
+    if(close&&isPH()&&meta){
+      const box=emptyBox()
+      for(const edge of [meta.rim,meta.seam])for(const p of edge||[])include(box,...p)
+      const span=Math.max(box[3]-box[0],box[4]-box[1],box[5]-box[2])
+      if(Number.isFinite(span)&&span>0){
+        center=[0,1,2].map(i=>(box[i]+box[i+3])*.5)
+        scale=clamp(.58/span,.001,3)
+      }
+    }
     if(!close&&meta){
       const b=emptyBox()
       includeHead(b)

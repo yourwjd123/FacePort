@@ -2,11 +2,15 @@
 <html lang="zh-CN"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self';img-src 'self' blob: data:;style-src 'self';object-src 'none';base-uri 'none'">
-<title>FacePort M2.8</title><link rel="icon" href="/faceport.ico"><link rel="stylesheet" href="/desk.css"><link rel="stylesheet" href="/library.css">
+<title>FacePort M3.1</title><link rel="icon" href="/faceport.ico"><link rel="stylesheet" href="/desk.css"><link rel="stylesheet" href="/library.css">
 </head><body>
 <header>
- <div class="brand"><svg viewBox="0 0 32 34" aria-hidden="true"><path d="M4 9l12-7 12 7-1 14-11 9-11-9zM4 9l12 6 12-6M16 15v17M5 23l6-9M27 23l-6-9"/></svg><strong>Face<em>Port</em></strong><span>M2.8</span></div>
- <nav class="tabs"><button class="active" id="workspace">头模移植</button><button id="manager">人物卡与 Mod</button></nav>
+ <div class="brand"><svg viewBox="0 0 32 34" aria-hidden="true"><path d="M4 9l12-7 12 7-1 14-11 9-11-9zM4 9l12 6 12-6M16 15v17M5 23l6-9M27 23l-6-9"/></svg><strong>Face<em>Port</em></strong><span>M3.1</span></div>
+ <div class="tabs" id="targets" role="group" aria-label="目标游戏">
+  <button id="hs2Target" aria-pressed="true" disabled>HS2</button>
+  <button id="phTarget" aria-pressed="false" disabled>PlayHome</button>
+ </div>
+ <nav class="tabs"><button class="active" id="workspace">头模移植</button><button id="manager">人物卡与 Mod</button><button id="phManager" hidden>成品与插件</button></nav>
  <nav class="project"><button id="last" hidden>恢复上次编辑</button><button id="save" disabled>保存方案</button><button id="plans">载入方案</button><button id="storage">清理缓存</button><button id="update">检查更新</button></nav>
 </header>
 <div role="status" id="feedback"></div>
@@ -26,7 +30,7 @@
  <small>转动或缩放头模会重新定位。仅旋转预览视角不会改变标记。</small>
  </div>
  <p id="status">导入后自动校正朝向与颈部裁线。</p>
- <p id="notice"></p><small>底卡 · 五十嵐 美和</small></section>
+ <p id="notice"></p><small id="baseCard">底卡 · 五十嵐 美和</small></section>
  <section><h3><b>02</b>发束处理 <span id="hairState">自适应</span></h3>
  <div id="baldNote" hidden>使用游戏发型。请确认源模没有自带头发。</div>
  <fieldset id="hairTools" disabled>
@@ -39,10 +43,11 @@
  <section><h3><b>03</b>游戏目录 <span id="ok">待核验</span></h3>
  <input id="game" placeholder="选择游戏根目录" aria-label="游戏根目录"><nav><button id="browse">浏览</button><button id="verify">核验路径</button><button id="report28" title="仅保存资源校验和预览统计，不含模型、图片或本地路径">导出诊断</button></nav></section>
  <section><h3><b>04</b>人物卡设置</h3>
- <label>游戏内姓名<input id="name" value="五十嵐 美和" maxlength="48"></label>
- <label>人物卡文件名 · PNG<input id="file" maxlength="70" placeholder="导入后自动生成"></label>
- <label>Mod 名称 · Zipmod<input id="mod" maxlength="70" placeholder="可与人物卡分别命名"></label>
- <details><summary>自定义人物卡封面</summary><input type="file" id="cover" accept="image/png,image/jpeg"><img hidden id="thumb" alt="封面预览"><button id="clearCover" hidden>清除封面</button><p>居中裁剪至底卡尺寸，留空沿用初始卡封面。</p></details>
+ <label><span id="nameLabel">游戏内姓名</span><input id="name" value="五十嵐 美和" maxlength="48"></label>
+ <label id="fileRow">人物卡文件名 · PNG<input id="file" maxlength="70" placeholder="导入后自动生成"></label>
+ <label id="modRow">Mod 名称 · Zipmod<input id="mod" maxlength="70" placeholder="可与人物卡分别命名"></label>
+ <details id="coverRow"><summary>自定义人物卡封面</summary><input type="file" id="cover" accept="image/png,image/jpeg"><img hidden id="thumb" alt="封面预览"><button id="clearCover" hidden>清除封面</button><p id="coverHint">居中裁剪至底卡尺寸，留空沿用初始卡封面。</p></details>
+ <p id="phNote" hidden>文件名自动分配。先生成本地成品，再到「成品与插件」安装或移除，启动女性编辑器。</p>
  </section>
  </aside>
  <section class="pane" id="srcPane">
@@ -93,7 +98,7 @@
   <p id="diagNote"></p>
  </div>
  <nav id="layers"><label><input type="checkbox" id="lines">接缝线</label><label><input type="checkbox" id="band">过渡区</label><label><input type="checkbox" id="hair" checked>显示发束</label><label><input type="checkbox" id="white">白模</label></nav>
- <nav id="effects"><label><input id="material" type="checkbox">材质预检</label><label><input id="weight" type="checkbox" disabled>骨骼权重</label><label><input id="swing" title="仅示意权重带来的位移，不模拟游戏碰撞" type="checkbox" disabled>动态试摆</label>
+ <nav id="effects"><label id="materialRow"><input id="material" type="checkbox">材质预检</label><label><input id="weight" type="checkbox" disabled>骨骼权重</label><label><input id="swing" title="仅示意权重带来的位移，不模拟游戏碰撞" type="checkbox" disabled>动态试摆</label>
  <select id="light" aria-label="预览光照"><option value="0">柔光</option><option value="1">左侧光</option><option value="2">右侧光</option><option value="3">顶光</option><option value="4">仅基础色</option></select></nav>
  <p id="legend"></p><p id="error" role="alert"></p>
  <button id="paintRepair" hidden>检查发束涂选</button>
@@ -110,7 +115,7 @@
  <p class="help">绿线上沿，金线身体接口。拖动旋转，滚轮缩放，右键平移。</p>
  </div></section>
 </main>
-<footer id="actionbar"><div id="operation"><span class="dot"></span><span id="where" role="status">默认保存到本地</span></div><button id="confirmPaint" class="primary" hidden>确认涂选并预览</button><label class="check"><input type="checkbox" id="install">同时存入游戏</label><button id="open">打开成品目录</button><button class="primary" id="make" disabled>生成人物卡和Mod</button></footer>
+<footer id="actionbar"><div id="operation"><span class="dot"></span><span id="where" role="status">默认保存到本地</span></div><button id="confirmPaint" class="primary" hidden>确认涂选并预览</button><label class="check" id="installRow"><input type="checkbox" id="install">同时存入游戏</label><button id="open">打开成品目录</button><button class="primary" id="make" disabled>生成人物卡和Mod</button></footer>
 <div id="library" hidden><!--manager-->
 <dialog id="dialog"><div class="paneHead"><h3 id="dialogTitle"></h3><button id="closeDialog">关闭</button></div><div id="dialogBody"></div><p id="dialogMsg"></p></dialog>
 <dialog id="d5Dialog" aria-labelledby="d5Title">

@@ -8,10 +8,16 @@ from pathlib import Path
 from urllib.parse import unquote
 import cv2
 import engine,editor,projects,library as lib
+import ph_library
 from engine import Model,packet,generate,verify_game
 cv2.setNumThreads(1)
 ROOT=Path(__file__).resolve().parent
 config=ROOT/'game.txt'
+target_file=ROOT/'target.txt'
+def remember(value):
+    if not target_file.exists() or target_file.read_text('utf8')!=value:
+        projects.put(target_file,value.encode())
+
 lock=threading.Lock()
 game=model=None
 status=''
@@ -38,7 +44,7 @@ def use_model(raw,filename,record=None):
                 saved.update(drive='generic',landmarks=[])
             saved.update(capture='force')
             options=editor.parameters(new,dict(saved,key=new.key))
-            result.update(options=options,card=record['card'])
+            result.update(options=options,card=record['card'],target=record.get('target','hs2'))
         encoded=json.dumps(result,default=lambda v:v.tolist())
     except Exception:
         projects.release(new)
@@ -74,11 +80,24 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(b'',code=204)
         if path=='/config':
             return self.js(dict(game=config.read_text('utf-8-sig').strip() if config.exists() else '',
+                                phGame=ph_library.default(),target=target_file.read_text('utf8') if target_file.is_file() else 'hs2',
                                 last=projects.plan_path(engine.ROOT,'last').exists()))
         if path=='/progress':return self.reply(status)
         active=model
         if active:
             key='/'+active.key+'/'
+            if path==key+'body':
+                state=active.final
+                stage=state['stage'] if state else getattr(active,'visible',None)
+                if stage and (stage/'body.png').is_file():
+                    return self.reply((stage/'body.png').read_bytes(),'image/png')
+            if path in ('/ph'+key+'face','/ph'+key+'body','/ph'+key+'source'):
+                state=getattr(active,'ph_state',None)
+                if state:
+                    name={'face':'face.png','body':'body.png','source':'hair.png'}[path.split('/')[-1]]
+                    file=state['stage']/name
+                    if file.is_file():return self.reply(file.read_bytes(),'image/png')
+                return self.send_error(404)
             if path in (key+'body',key+'source'):
                 name='display' if path.endswith('/source') and active.alpha else path.split('/')[-1]
                 return self.reply((active.dir/(name+'.png')).read_bytes(),'image/png')
@@ -143,7 +162,17 @@ class Handler(BaseHTTPRequestHandler):
             finally:win.destroy()
         if path=='/diagnostics':
             import compat28
-            return self.js(dict(version='M2.8',game='HS2',assets=compat28.LAST))
+            return self.js(dict(version='M3.1',game='HS2',assets=compat28.LAST))
+        if path=='/ph/diagnostics':
+            return self.js(dict(version='M3.1',game='PlayHome',assets=ph_library.diagnostics()))
+        if path=='/ph/check':
+            progress('核验 PlayHome 64 位、IPA 和律子底卡')
+            selected=ph_library.checked(raw.decode())
+            ph_library.material_check(selected)
+            if ph_library.default()!=str(selected):
+                projects.put(ph_library.CFG,str(selected).encode())
+            remember('ph')
+            return self.reply(str(selected))
         if path=='/check':
             import compat28
             compat28.LAST.clear()
@@ -156,6 +185,7 @@ class Handler(BaseHTTPRequestHandler):
             if not config.exists() or config.read_text('utf-8-sig').strip()!=str(checked):
                 projects.put(config,str(checked).encode())
             game=checked
+            remember('hs2')
             return self.reply(str(game))
         if path=='/open':
             dest=getattr(model,'last',lib.OUT)
@@ -164,6 +194,19 @@ class Handler(BaseHTTPRequestHandler):
             os.startfile(dest)
             return self.reply(str(dest))
         o=json.loads(raw or b'{}')
+        if path.startswith('/ph/'):
+            method=path[4:]
+            if method in ('preview','pose','generate'):
+                import ph31_view as ph_view
+                if method=='generate':
+                    if str(ph_library.checked(o.get('checkedGame','')))!=ph_library.default():
+                        raise ValueError('请先核验当前 PlayHome 目录。')
+                    return self.js(ph_view.generate(model,o))
+                data=ph_view.pose(model,o) if method=='pose' else ph_view.preview(model,o)
+                return self.reply(data,'application/octet-stream')
+            if method in ('list','launch','open','install','remove'):
+                return self.js(ph_library.action(method,o))
+            return self.send_error(404)
         if path=='/updates/check':
             import updates25
             return self.js(updates25.check())

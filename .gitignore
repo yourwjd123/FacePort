@@ -50,3 +50,8 @@ __pycache__/
 *.npy
 *.unity3d
 *.png
+/H31/
+/PlayHome作品/
+/ph_game.txt
+/target.txt
+/ph_runtime/build-*/

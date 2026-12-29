@@ -13,11 +13,11 @@ using System.Windows.Forms;
 [assembly: AssemblyTitle("FacePort")]
 [assembly: AssemblyDescription("FacePort 头模移植工作台")]
 [assembly: AssemblyProduct("FacePort")]
-[assembly: AssemblyVersion("2.8.0.0")]
-[assembly: AssemblyFileVersion("2.8.0.0")]
+[assembly: AssemblyVersion("3.1.0.0")]
+[assembly: AssemblyFileVersion("3.1.0.0")]
 
 internal static class FacePort {
-    const string Title = "FacePort M2.8";
+    const string Title = "FacePort M3.1";
     static readonly string Root = AppDomain.CurrentDomain.BaseDirectory;
     static readonly StringBuilder LastErrors = new StringBuilder();
     static readonly UTF8Encoding Utf8 = new UTF8Encoding(false);
@@ -50,6 +50,7 @@ internal static class FacePort {
     }
 
     static void Launch() {
+        Plugins31.Prepare(Root);
         FileAt("workbench.py");
         FileAt("index.html");
         FileAt("launcher\\runtime.py");
@@ -180,6 +181,9 @@ internal static class FacePort {
         testing = args.Length == 1 && args[0] == "--probe";
         try {
             if (!Environment.Is64BitProcess) throw new Exception("仅支持 Windows x64。");
+            if (args.Length == 1 && args[0] == "--prepare-playhome") {
+                testing=true; Plugins31.Prepare(Root); return 0;
+            }
             if (args.Length == 1 && args[0] == "--browse-game") {
                 Application.EnableVisualStyles();
                 using (var owner = new Form { TopMost=true, ShowInTaskbar=false, Opacity=0 })

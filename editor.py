@@ -220,8 +220,13 @@ def _preview(model,raw,failure,adjustment=None):
         end=int(np.flatnonzero(B0)[0])+len(U0)
         chart[:end]=p[:end]
         model.progress("生成贴图与过渡区")
-        face=neckshade.color(model.base.copy(),chart,F0,B0,U,R0,trace['eligible'],shading,stage)
+        face=neckshade.color(model.base.copy(),chart,F0,B0,U,R0,trace['eligible'],shading,stage,p[trace['native']['top'],6:8])
         nape_art.diffuse(face,p,f,band,U,trace,shading)
+        import tone29,checks29
+        with Image.open(model.dir/'body.png') as template:
+            torso29=tone29.body_map(template,shading,stage/'body.png')
+        meta['tone29']=checks29.evaluate(model.data[2],face,torso29,p,f,band,U,trace,shading)
+        del torso29
         params=dict(o,fit4=fit,rear_patch=trace.get('rear_patch'))
         params['selection']=meta['capture']
         meta['patched']=bool(params['rear_patch'])
@@ -294,10 +299,10 @@ def _preview(model,raw,failure,adjustment=None):
                 meta['ticket']=uuid.uuid4().hex
             # The validated mesh, UVs and colour atlas are immutable until a new preview.
             files=['A.npz','rigid.npy','native_band.npz','vertex_map.npz','vertex_map.json',
-                   'quality.json','comparison24.json','shading.json','face.png','collar.png']
+                   'quality.json','comparison24.json','shading.json','face.png','collar.png','body.png']
             if locks is not None: files.append('locks.npz')
             if reference is not None:files.append('hair_reference26.npy')
-            files=[stage/n for n in files]+[model.dir/n for n in ('source.png','body.png')]
+            files=[stage/n for n in files]+[model.dir/'source.png']
             if model.alpha:files.append(model.dir/"alpha.png")
             if meta['ticket']:model.final=dict(stage=stage,options=o,ticket=meta['ticket'],params=params,curve=H.tolist(),
                              hashes={path:hashlib.sha256(path.read_bytes()).digest() for path in files+extra})
