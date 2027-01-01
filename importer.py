@@ -219,9 +219,25 @@ def align_plain(v):
  if not .75<scale<1.35 or abs(a[0][2]-b[0][2])>radius:return v
  return (v-a[0])*scale+b[0]
 
+def _face_detector():
+ # OpenCV's native filename API can lose Unicode on Windows. Let pathlib
+ # open the packaged XML and parse the same cascade entirely in memory.
+ error='无法加载正面识别数据，请检查工作台运行环境中的 OpenCV 数据文件。'
+ xml=Path(cv2.data.haarcascades)/'haarcascade_frontalface_default.xml'
+ try:
+  store=cv2.FileStorage(xml.read_text('utf-8-sig'),cv2.FILE_STORAGE_READ|cv2.FILE_STORAGE_MEMORY)
+  try:
+   detector=cv2.CascadeClassifier()
+   require(store.isOpened() and detector.read(store.getFirstTopLevelNode()) and not detector.empty(),error)
+   return detector
+  finally:
+   store.release()
+ except (OSError,UnicodeError,cv2.error) as exc:
+  raise ValueError(error) from exc
+
 def orient(A,f,T,info=None):
  p=A[:,:3];cc=(p.min(0)+p.max(0))/2;factor=394/np.ptp(p,axis=0).max()
- cascade=cv2.CascadeClassifier(cv2.data.haarcascades+'haarcascade_frontalface_default.xml')
+ cascade=_face_detector()
  best=None
  col=sample(T,A[:,6:]).mean(1)
  for axis in [2,0,1]:

@@ -270,6 +270,9 @@ def _preview(model,raw,failure,adjustment=None):
                 if meta.get('depth28',{}).get('mode')=='filtered':
                     meta['warning']+='已按三维深度排除五官前方遮挡。'
                 params['depth28']=meta.get('depth28')
+                meta['expression40']=params['expression40']={k:v for k,v in info['expression40'].items() if k!='layers'}
+                if info['expression40']['mode']=='d5':
+                    meta['warning']+=info['expression40']['reason']+'已保留 D5 面部动作。可重新核对眼口定位后预览。'
                 meta.update(drive=o['drive'],driveFrames=len(info['motion']),driveTri=info['triangles'])
                 extra=list((stage/'drive').iterdir())
                 audit=info['gaze'].get('audit27')

@@ -23,8 +23,8 @@ MOUTH = ((0, 42), (26, 27), (28, 29), (30, 31), (32, 33), (34, 35), (36, 37),
          (47, 47), (48, 48), (49, 49), (50, 50), (51, 51), (52, 52), (53, 53),
          (54, 54), (55, 55), (56, 56), (26, 29), (32, 37))
 ROUTES = dict(EyesCtrl=EYES, EyebrowCtrl=BROWS, MouthCtrl=MOUTH)
-ACTIVE = (*range(1, 32), 34, 35, 42, *range(52, 57))
-assert len(NAMES) == 58 and len(ACTIVE) == 39
+ACTIVE = (*range(1, 39), 40, *range(42, 46), *range(52, 57))
+assert len(NAMES) == 58 and len(ACTIVE) == 48
 assert set(ACTIVE) <= {i for pairs in ROUTES.values() for pair in pairs for i in pair}
 
 

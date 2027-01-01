@@ -43,9 +43,8 @@ f=work/'src/package.py'
 s=f.read_text('utf8')
 for a,b in [('local.faceport.f3bf9a.tripo03',guid),('782031',str(slot)),('782032',str(slot+1)),('fp_head_03',uid[:10]),('faceport03','faceport'+uid),('FacePort 03','FacePort Workbench18_Bald'),('FP03','FP18B'),('0.3.0','0.18.0'),("skin['dictList'][11]","skin['dictList'][20]"),('BASE PORTRAIT','DIRECT HEAD')]:s=s.replace(a,b)
 name='fp'+uid[10:20]
-if dynamic:
- assert s.count('MainAB=AB)')==1
- s=s.replace('MainAB=AB)',"MainAB=AB,ShapeAnime='cf_anmShapeHead_02')")
+assert s.count('MainAB=AB)')==1
+s=s.replace('MainAB=AB)',"MainAB=AB,ShapeAnime='cf_anmShapeHead_02')")
 s=s.replace(" b['KKEx']=pack(x)", """ lst.append(pack(dict(ModID=GUID,Slot=SLOT+2,LocalSlot=100000002+SLOT,Property='ChaFileBody.skinId',CategoryNo=231)))
  b['KKEx']=pack(x)
  r=c[4+n:];length=int.from_bytes(r[:4],'little')

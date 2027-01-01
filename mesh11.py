@@ -56,18 +56,22 @@ def extend(o,m,mode):
  V[ring,6:10]=np.array(h.m_Tangents)[c]
  from native_skin import apply_band
  apply_band(Path("dev"),skin,V,b,h,F)
+ from binding40 import materialize
+ before_bind,after_bind,rig=materialize(Path("dev"),skin,V,F,m)
  side=h.m_BindPose if hasattr(h,'m_BindPose') else m.m_BindPose
  assert abs(side[30].e00-1)<1e-6
  def pad(x):return x+bytes(-len(x)%16)
  newdata=pad(V.tobytes())+pad(b.tobytes())+skin.tobytes()
  raw=static(o,m,n)
+ assert raw.count(before_bind)==1
+ raw=raw.replace(before_bind,after_bind)
  bounds(raw,m,final)
  put(raw,20,tri.size);put(raw,36,n)
  vi=raw.index(blob);ii=raw.index(idx)
  assert num(raw,vi-4)==len(blob) and num(raw,vi-68)==N and num(raw,ii-4)==len(idx) and num(raw,ii-8)==0
  put(raw,ii-8,1);put(raw,vi-68,n);put(raw,vi-4,len(newdata));put(raw,ii-4,tri.nbytes)
  out=raw[:ii]+tri.tobytes()+raw[ii+len(idx):vi]+newdata+raw[vi+len(blob):]
- return bytes(out),dict(p=V[:,:3],tri=tri,vertex=sha(newdata),uv=U.astype('f'),meta=meta)
+ return bytes(out),dict(p=V[:,:3],tri=tri,vertex=sha(newdata),rig=rig,uv=U.astype('f'),meta=meta)
 def static(o,m,count=None):
  raw=bytearray(o.get_raw_data());vs=m.m_Shapes.vertices
  if vs:
@@ -110,7 +114,8 @@ def rebuild(bundle,key,uid,mode):
   names=[b.read().m_GameObject.read().m_Name for b in r.m_Bones]
   part=f.objects[r.m_Mesh.path_id]
   if part.path_id==obj.path_id:
-   assert names[30]=='cf_J_FaceRoot_s',names
+   from binding40 import reference
+   assert names==list(reference()['names']),names
    continue
   m=part.read();print(m.m_Name,flush=True)
   new=accessory(part,m,names);assert len(new)==part.byte_size

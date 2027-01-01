@@ -28,7 +28,7 @@ def verify(card,mod,initial,exp,guid,key,slot):
   hd=row(1,210);skin=row(2,211)
   dynamic=Path('dev/generic.npz').is_file()
   assert dynamic==('drive' in exp)
-  if dynamic:assert hd['ShapeAnime']=='cf_anmShapeHead_02' and hd['Preset']=='preset_head_02'
+  assert hd['ShapeAnime']=='cf_anmShapeHead_02' and hd['Preset']=='preset_head_02'
   assert hd['MainAB']==key and hd['MainData']=='p_cf_head_02' and hd['ID']==skin['HeadID']==str(slot)
   assert skin['ID']==str(slot+1) and skin['MainTex']==exp['name']+'_t' and skin['MainAB']==exp['sk']
   from skin3 import check
@@ -66,7 +66,9 @@ def verify(card,mod,initial,exp,guid,key,slot):
  assert np.array_equal(p,exp['p']) and np.array_equal(t,exp['tri']) and sha(bytes(m.m_VertexData.m_DataSize))==exp['vertex']
  assert np.isfinite(p).all() and np.allclose(np.sum(h.m_BoneWeights,axis=1),1,atol=.001)
  assert np.max(h.m_BoneIndices)<43 and np.min(h.m_BoneIndices)>=0
- assert m.m_IndexFormat==1 and np.all(np.array(h.m_BoneIndices)[:,0]==30)
+ assert m.m_IndexFormat==1
+ from binding40 import verify as verify_skin
+ rig40=verify_skin(Path('dev'),m,h,exp['rig'])
  assert np.array_equal(np.array(h.m_UV0),exp['uv'])
  assert np.allclose(np.linalg.norm(h.m_Normals,axis=1),1,atol=.001)
  assert np.isfinite(h.m_Tangents).all()
@@ -87,7 +89,7 @@ def verify(card,mod,initial,exp,guid,key,slot):
   from drivers.generic.ocular import preview as preview_globes
   view_p,view_t,view_n,uv=preview_globes(Path('dev'),'rest',p,t,view_n,uv)
  Image.fromarray(np.hstack([preview.draw(view_p,view_t,ang,sz=410,mode='source',attrs=uv,ns=view_n,zoom=.414,center=(0,.651,.06)) for ang in (0,.75,1.57,3.14)])).save(mod.parent/'preview.png')
- report=dict(vertices=n,triangles=len(t),indexBits=32,parts=list(exp['parts'].values()),vertexHash=exp['vertex'],objectGrowth=exp['delta'])
+ report=dict(rig40=rig40,vertices=n,triangles=len(t),indexBits=32,parts=list(exp['parts'].values()),vertexHash=exp['vertex'],objectGrowth=exp['delta'])
  if dynamic:report['drive']=drive
  return report
 

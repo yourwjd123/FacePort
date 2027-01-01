@@ -466,6 +466,9 @@ def _solve(stage,o,support_only,validate_pose,mesh,band,vm,info,center,w,im,z,la
     # the actual solve without emitting, applying or saving a facial rig.
     gaze=ocular.open_eyes(work,z,frames,im,None if support_only else out)
     if support_only:return work.faces,frames
+    from expression40 import apply as transfer_expression
+    with np.load(out/'ocular.npz',allow_pickle=False) as eye:
+        transfer=transfer_expression(work,z,frames,(eye['left'],eye['right']))
     assert all(not move[guard].any() for move in frames.values())
     v=work.v;f=work.faces
     require(len(v)<200000 and f.max()<len(v) and np.isfinite(v).all(),'D5 网格容量不足，请先对源模减面。')
@@ -479,10 +482,11 @@ def _solve(stage,o,support_only,validate_pose,mesh,band,vm,info,center,w,im,z,la
     np.savez(out/'native_band.npz',**band)
     np.savez_compressed(out/'generic.npz',**frames)
     np.savez(out/'d5map.npz',links=np.array(work.links),lips=work.lips,inner=work.inner,
-             protected=protected,guard=guard,shared=shared,original=work.original,guide=z)
+             protected=protected,guard=guard,shared=shared,original=work.original,guide=z,
+             band=np.flatnonzero(vm['region']>=2))
     shade_mouth(stage,existing)
     ocular.swatch(stage,gaze['iris'])
-    report=dict(code='generic',sourceTeeth=existing,manual=info['manual'],marks=info['points'],center=center.tolist(),width=w,
+    report=dict(code='generic',expression40=transfer,sourceTeeth=existing,manual=info['manual'],marks=info['points'],center=center.tolist(),width=w,
                 gaze=gaze,previewEyeVertices=ocular.PREVIEW_COUNT,
                 original=work.original,vertices=len(v),triangles=len(f),protected=len(protected),
                 lips=len(work.lips),guarded=len(guard),hairContacts=len(shared),neutralMaxDelta=0,sourceUVMaxDelta=0,
@@ -506,16 +510,24 @@ POSE={'rest':0,'blink':1,'wink':2,'open':42,'smile':26,'brow':23,'squint':4,
 from drivers.generic import ocular
 POSE.update(dict.fromkeys(ocular.GAZE,0))
 
+# PH imports POSE for its own 39-channel reader. Keep additions local to HS2.
+HS2_POSE=dict(POSE,anger=32,smirkR=38,smirkL=40,wideOpen=43,purse=44)
 def pose(root,mode):
     from editor import mesh_bytes
-    require(mode in POSE,'此动作尚未定义。')
+    from expression40 import MIX
+    require(mode in HS2_POSE or mode in MIX,'此动作尚未定义。')
     with np.load(root/'A.npz') as m:
         p,t,n,uv=[m[k] for k in ('p','t','n','uv')]
-    if POSE[mode]:
-        with np.load(root/'generic.npz') as data:d=data['f'+str(POSE[mode])]
+    if mode in MIX or HS2_POSE[mode]:
+        weights=MIX[mode] if mode in MIX else {HS2_POSE[mode]:1.}
+        with np.load(root/'generic.npz') as data:
+            d=sum(weight*data['f'+str(j)] for j,weight in weights.items())
         from geometry import normals
         m0=normals(p,t)
         p=p+d
         n=unit(n+normals(p,t)-m0)
     p,t,n,uv=ocular.preview(root,mode,p,t,n,uv)
-    return mesh_bytes(p,t,n,uv,np.zeros(len(p)))
+    marker=np.zeros(len(p))
+    with np.load(root/'d5map.npz') as guide:
+        if 'band' in guide:marker[guide['band']]=1
+    return mesh_bytes(p,t,n,uv,marker)

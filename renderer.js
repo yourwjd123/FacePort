@@ -1,4 +1,4 @@
-/* FacePort M3.1 · local preview. The source triangle order is the GLB import order.
+/* FacePort M4.0 · local preview. The source triangle order is the GLB import order.
    Picking, visibility and display share one transform and the same alpha cutoff.
    The swing preview only deforms GPU vertices. No edit or export uses that pose. */
 'use strict'

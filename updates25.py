@@ -7,7 +7,7 @@ from urllib.request import Request, build_opener, HTTPRedirectHandler
 
 ROOT=Path(__file__).resolve().parent
 REPO='yourwjd123/FacePort'
-API='https://api.github.com/repos/'+REPO+'/releases/latest'
+API='https://api.github.com/repos/'+REPO+'/releases?per_page=30'
 MAX=48*1024*1024
 _offer=None
 
@@ -41,6 +41,24 @@ def fetch(url,limit):
     except (URLError,OSError) as e:
         raise ValueError('连接 GitHub 失败，请检查网络后重试。当前版本可继续使用。') from e
 
+def stable_release(records):
+    # Older installations depend on GitHub's /latest pointing at their last
+    # compatible signed release. This channel has its own trust root.
+    if not isinstance(records,list):
+        raise ValueError('更新源未返回发行列表。')
+    candidates=[]
+    for record in records:
+        if not isinstance(record,dict) or record.get('draft') is not False or record.get('prerelease') is not False:
+            continue
+        tag=record.get('tag_name')
+        if not isinstance(tag,str) or not tag.startswith('v'):
+            continue
+        try: code=version(tag[1:])
+        except ValueError: continue
+        if code>=(4,0,0):
+            candidates.append((code,record))
+    return max(candidates,key=lambda x:x[0])[1] if candidates else None
+
 def check():
     global _offer
     _offer=None
@@ -48,14 +66,14 @@ def check():
     result=dict(current=current)
     if (ROOT/'.faceport-update/pending').exists():
         return dict(result,message='更新已准备好，请保存方案并从通知区退出，再次启动后安装。')
-    try: info=json.loads(fetch(API,1024**2))
+    try: info=stable_release(json.loads(fetch(API,4*1024**2)))
     except FileNotFoundError:
         return dict(result,message='暂未找到公开仓库或正式版本。当前版本可继续使用。')
     except (ValueError,TypeError) as e:
         if isinstance(e,json.JSONDecodeError):raise ValueError('无法读取更新信息。') from e
         raise
-    if not isinstance(info,dict) or info.get('draft') is not False or info.get('prerelease') is not False:
-        raise ValueError('更新源未返回正式版信息。')
+    if info is None:
+        return dict(result,message='暂未找到 M4.0 及以上的正式版。当前版本可继续使用。')
     tag=info.get('tag_name')
     if not isinstance(tag,str) or not tag.startswith('v'):raise ValueError('更新标签格式有误。')
     ver=tag[1:]

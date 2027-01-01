@@ -162,9 +162,9 @@ class Handler(BaseHTTPRequestHandler):
             finally:win.destroy()
         if path=='/diagnostics':
             import compat28
-            return self.js(dict(version='M3.1',game='HS2',assets=compat28.LAST))
+            return self.js(dict(version='M4.0',game='HS2',assets=compat28.LAST))
         if path=='/ph/diagnostics':
-            return self.js(dict(version='M3.1',game='PlayHome',assets=ph_library.diagnostics()))
+            return self.js(dict(version='M4.0',game='PlayHome',assets=ph_library.diagnostics()))
         if path=='/ph/check':
             progress('核验 PlayHome 64 位、IPA 和律子底卡')
             selected=ph_library.checked(raw.decode())

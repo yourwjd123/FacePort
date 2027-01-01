@@ -243,7 +243,7 @@ _DRIVE={'A.npz','native_band.npz','generic.npz','d5.json','d5map.npz','ocular.np
 _PREVIEW={'body.png','A.npz','native_band.npz','vertex_map.npz','vertex_map.json','quality.json',
           'comparison24.json','shading.json','rigid.npy','face.png','collar.png','locks.npz','hair_reference26.npy','tinted26.png',
           'normal.png','occlusion.png','native_edges.npz','d5face.png'}
-_BAKE=_TEXTURES|_DRIVE|_PREVIEW|{'AHD.png','outer.npz','eyeballs.npz','mips.json',
+_BAKE=_TEXTURES|_DRIVE|_PREVIEW|{'AHD.png','outer.npz','eyeballs.npz','mips.json','binding40.json','skin40.npz',
                                'grain.json','grain_check.png'}
 _BUILD={'bald.py','bald_verify.py','build.py','color.py','custom.py','grain24.py',
         'hairbundle.py','hp.py','rig.py','skin3.py','source.py','verifyA.py'}

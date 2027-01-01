@@ -73,10 +73,16 @@ function showDrive(wait,invalid){
   selector.dataset.game=target
   selector.replaceChildren(new Option(isPH()?'接合 · 中性':'接合 · 源模眼',''))
   const poses={rest:'中性 · 模拟眼',blink:'闭眼',open:'张口',smile:'笑容',brow:'眉部',squint:'笑眼',wink:'单眼眨眼',a:'口型 A',i:'口型 I',u:'口型 U',e:'口型 E',o:'口型 O',gazeLeft:'视线 · 画面左',gazeRight:'视线 · 画面右',gazeUp:'视线 · 上',gazeDown:'视线 · 下'}
+  if(!isPH())Object.assign(poses,{
+   laugh:'组合 · 开怀笑',softBlink:'组合 · 笑着闭眼',speech:'组合 · 微笑说话',
+   frown:'组合 · 皱眉',worry:'组合 · 担忧',anger:'嘴型 · 生气',
+   smirkR:'嘴角 · 单侧右',smirkL:'嘴角 · 单侧左',wideOpen:'嘴型 · 大张口',purse:'嘴型 · 抿唇'
+  })
   for(const [value,label] of Object.entries(poses))selector.add(new Option(isPH()&&value==='rest'?'正视':label,value))
  }
- $('driveNote').textContent=generic?(isPH()?'核对眼口定位，再从动作菜单检查视线和闭眼。眼部光泽和视线以女编实测为准。':'先核对眼口定位，再从动作菜单检查视线和闭眼。动作预览模拟虹膜，成品使用游戏眼材质和眼骨。'):
+ $('driveNote').textContent=generic?(isPH()?'核对眼口定位，再从动作菜单检查视线和闭眼。眼部光泽和视线以女编实测为准。':'默认显示中性模拟眼。请核对眼口、视线和组合动作，菜单可切回源模眼。游戏使用原生眼材质和眼骨。'):
    kind==='bald'?'保留源模的静态表情，搭配游戏发型。':trimHair?'仅保留裁线上方的头部和发束。':'保留裁线上方的头部和整束头发。'
+ if(!isPH())$('driveNote').textContent+=' 导出时自动绑定五官，可在女编中小幅调整。'
  $('d5Panel').hidden=!generic
  if(!generic)return
  const available=d?.image&&validMarks(d.points)
@@ -421,6 +427,10 @@ async function update(initial=false,suggest=false,resetPoint=null,exactCut=false
   $('poseCheck').value='';$('rightTitle').textContent='接合预览'
   await right.upload(buf,at,rightCount,initial)
   if(initial)framing(false)
+  if(!isPH()&&isD5()&&meta.drive&&meta.ticket){
+   try{await showAction('rest')}
+   catch(e){notify('未能显示中性模拟眼，已切回源模眼。'+e.message,true)}
+  }
   const painted=pendingBrush&&kind==='hair'
   pendingBrush=false
   $('hint').textContent=''
@@ -540,14 +550,16 @@ for(const name of ['dragover','drop'])window.addEventListener(name,e=>e.preventD
 $('drop').ondragover=e=>{e.preventDefault();$('drop').classList.add('over')}
 $('drop').ondragleave=()=>$('drop').classList.remove('over')
 $('drop').ondrop=e=>{e.preventDefault();$('drop').classList.remove('over');loadModel(e.dataTransfer.files[0])}
-$('poseCheck').onchange=()=>task(async()=>{
- resetDiagnostics()
- const pose=$('poseCheck').value
+async function showAction(pose){
  try{
   const bytes=pose?await(await post(route('pose'),JSON.stringify({...opt(),ticket:meta.ticket,pose}))).arrayBuffer():null
-  right.inspect(bytes);legend()
+  right.inspect(bytes);$('poseCheck').value=pose;legend()
   $('rightTitle').textContent=pose?'动作检查':'接合预览'
  }catch(e){right.inspect(null);$('poseCheck').value='';$('rightTitle').textContent='接合预览';throw e}
+}
+$('poseCheck').onchange=()=>task(async()=>{
+ resetDiagnostics()
+ await showAction($('poseCheck').value)
 },'载入动作预览')
 for(const btn of $('d5Quick').children)btn.onclick=()=>{
  if(!isD5()||$('poseCheck').disabled||$('poseCheck').value===btn.dataset.pose)return
@@ -738,14 +750,14 @@ $('report28').onclick=()=>task(async()=>{
  const report=await json(route('diagnostics'))
  if(meta){
   const {raw,tri,hairFaces,driveFrames,realCount,fit,slope,depth28,diagnostics:d,hairInfo:h}=meta
-  report.preview={tone29:meta.tone29,raw,tri,hairFaces,driveFrames,realCount,fit,slope,depth28,kind,drive,
+  report.preview={expression40:meta.expression40,tone29:meta.tone29,raw,tri,hairFaces,driveFrames,realCount,fit,slope,depth28,kind,drive,
    passed:!!meta.ticket&&!dirty,dirty,recovery:meta.cut28?.method,
    status:meta.error?'geometry':meta.issue?(meta.d5?'landmarks':'neck'):dirty?'pending':'ready',
    hair:{vertices:h?.vertices,below:h?.fringe?.below,active:h?.fringe?.active,added:h?.completion26?.added,reduced:h?.reduction28},
    neck:d&&{before:d.before,after:d.after,beforeFold:d.beforeFold,afterFold:d.afterFold,groups:d.groups}}
  }
  const blob=new Blob([JSON.stringify(report,null,2)],{type:'application/json'})
- const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='FacePort-M3.1-diagnostics.json';a.click()
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='FacePort-M4.0-diagnostics.json';a.click()
  setTimeout(()=>URL.revokeObjectURL(a.href),5000)
 },'导出诊断')
 async function verifyAndRefresh(){await verify();if(isPH()&&model)await update(false)}

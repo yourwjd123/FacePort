@@ -74,13 +74,15 @@ def _eye_parameters(env,d,tracks,parts):
     return edits,state
 
 def _shape(o,env,d,parts):
-    # Freeze only face sliders 19–24 on this custom head. The native look controllers stay live.
+    # Recenter all six optical controls on the custom head without moving the gaze pivot.
+    from binding40 import eye_curve
     raw=o.get_raw_data()
     b,tracks=_read_shape(o);before=bytes(b)
     edits,state=_eye_parameters(env,d,tracks,parts)
     for name,(i,value) in edits.items():
         assert len(tracks[name])==25
-        tracks[name][:,i]=value
+        tracks[name][:,i]=eye_curve(name,i,value,d) if d['socketControls'] else value
+    state['socketControls']=d['socketControls']
     return _replace(raw,before,bytes(b)),state
 
 def _controller_center(r,i,tracks,state):
@@ -91,10 +93,12 @@ def _controller_center(r,i,tracks,state):
         loc[tr.m_GameObject.read().m_Name]=_vec(tr.m_LocalPosition)
         tr=tr.m_Father.read()
     s='LR'[i];sx=state['scaleX'];base=loc['cf_J_FaceBase']
-    assert abs(sx*tracks['cf_s_Eye_sx_'+s][0,7]-1.)<1e-6
+    from binding40 import initial
+    def value(name,i):return initial(tracks[name][:,i],name)
+    assert abs(sx*value('cf_s_Eye_sx_'+s,7)-1.)<1e-6
     up=loc['cf_J_FaceUp_ty'].copy();up[1]=state['faceUpY']
     uz=loc['cf_J_FaceUp_tz'].copy();uz[2]=state['faceUpZ']
-    pos=np.array([tracks['cf_s_Eye_tx_'+s][0,1],tracks['cf_s_Eye_ty'][0,2],tracks['cf_s_Eye_tz'][0,3]])
+    pos=np.array([value('cf_s_Eye_tx_'+s,1),value('cf_s_Eye_ty',2),value('cf_s_Eye_tz',3)])
     return loc['cf_J_FaceRoot']+base+np.array([sx,1,1])*(up+uz+pos+loc['cf_J_Eye_s_'+s])
 def _asset(env):
     obj,=[o for o in env.objects if o.type.name=='TextAsset' and o.read().m_Name=='cf_anmShapeHead_02']
@@ -114,7 +118,11 @@ def _hierarchy(r,i):
     assert list(items)[:4]==['cf_J_eye_rs_'+s,'cf_J_look_'+s,'cf_J_EyePos_rz_'+s,'cf_J_Eye_s_'+s]
     return items['cf_J_Eye_s_'+s],sum(_vec(x.m_LocalPosition) for x in items.values())
 def _data(dev):
-    with np.load(Path(dev)/'eyeballs.npz',allow_pickle=False) as f:return {k:f[k] for k in f.files}
+    with np.load(Path(dev)/'eyeballs.npz',allow_pickle=False) as f:d={k:f[k] for k in f.files}
+    report=json.loads((Path(dev)/'binding40.json').read_bytes())
+    # A failed surface correspondence must not move only the globes.
+    d['socketControls']=bool({3,4}.issubset(report['bones']))
+    return d
 def _local(d,i):
     faces=d['t'][d['group']==i]
     ids=np.unique(faces)

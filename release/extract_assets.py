@@ -1,4 +1,4 @@
-"""Recover nine assets and two PlayHome build inputs from the official M3.1 ZIP."""
+"""Recover eleven assets and two PlayHome build inputs from the official M4.0 ZIP."""
 import argparse
 import hashlib
 import io
@@ -18,7 +18,7 @@ from pins25 import PINS
 from integrity25 import check_resources
 from phconfig31 import PLUGINS
 
-SHA256 = '48aa29730ecd50cc06c4b43f81e6f1bf345e396efeebd0dc42f9254127812c3f'
+SHA256 = 'ed847039001a59c11ee2b4b3cd7122726878d689bccbe735d6387eb1ab6b9c03'
 DLLS = ('FacePort.PH.FemaleMaker.dll', 'FacePort.PH.M3.dll')
 
 
@@ -77,9 +77,9 @@ def prepare(archive):
         raise FileNotFoundError(archive)
     data = archive.read_bytes()
     if hashlib.sha256(data).hexdigest() != SHA256:
-        raise ValueError('Expected the original FacePort-3.1.0-win-x64.zip. Check its SHA-256.')
+        raise ValueError('Expected the original FacePort-4.0.0-win-x64.zip. Check its SHA-256.')
     assets = sorted(n for n in PINS if n.startswith('assets/'))
-    if len(assets) != 9 or any(Path(n).parent != Path('assets') for n in assets):
+    if len(assets) != 11 or any(Path(n).parent != Path('assets') for n in assets):
         raise ValueError('Unexpected resource table.')
     files = {}
     with zipfile.ZipFile(io.BytesIO(data)) as package:
@@ -92,10 +92,10 @@ def prepare(archive):
 
     # Check all output locations before creating files. An identical, plain file can be reused.
     for folder in (ROOT, ROOT / 'assets', ROOT / 'ph_runtime', ROOT / 'setup',
-                   ROOT / 'release', ROOT / 'release/win-x64', ROOT / 'H31'):
+                   ROOT / 'release', ROOT / 'release/win-x64', ROOT / 'H40'):
         plain(folder, True)
-    for name in ('FacePort.exe', 'faceport.ico', 'setup/files.sha256', 'H31/pack.json',
-                 'release/win-x64/FacePort-3.1.0-win-x64.zip',
+    for name in ('FacePort.exe', 'faceport.ico', 'setup/files.sha256', 'H40/pack.json',
+                 'release/win-x64/FacePort-4.0.0-win-x64.zip',
                  'release/win-x64/LICENSE.md', 'release/win-x64/NOTICE.md'):
         plain(ROOT / name)
     pending = {}
@@ -114,7 +114,7 @@ def prepare(archive):
     for path, body in files.items():
         if not plain(path) or path.read_bytes() != body:
             raise ValueError('Build input changed: ' + str(path))
-    print('Verified nine assets, both PlayHome plugins and all pinned modules.')
+    print('Verified eleven assets, both PlayHome plugins and all pinned modules.')
 
 
 if __name__ == '__main__':

@@ -106,6 +106,7 @@ def _build(game,o,model,state,k,file,mod,name,cover,stamp,run,dev):
   for script in [run/'build.py',ROOT/'mips.py',ROOT/'audit.py']:
    model.progress({'build.py':'打包人物卡、头模与材质','mips.py':'回读分级贴图','audit.py':'检查资源冲突'}[script.name])
    if subprocess.run([sys.executable,'-B','-X','utf8','-u',str(script),str(game)],cwd=run,env=env,stdin=subprocess.DEVNULL,stdout=log,stderr=subprocess.STDOUT,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0)).returncode:raise RuntimeError('构建校验未通过，请查看 '+str(run/'build.log'))
+ rig=json.loads((dev/'binding40.json').read_bytes())
  model.progress('检查关联并保存到本地')
  folder=next((run/'成品/A').iterdir())
  card=lib.edit_card(next(folder.glob('*.png')).read_bytes(),name,cover)
@@ -122,6 +123,10 @@ def _build(game,o,model,state,k,file,mod,name,cover,stamp,run,dev):
  lib.OUT.mkdir(exist_ok=True);stage.rename(out)
  model.last=out
  msg='已保存到 '+str(out)
+ if rig['mapped']<1:
+  msg+='\n未找到可靠的面部对应区域，已保留原有绑定。请核对源模朝向与面部遮挡。'
+ else:
+  msg+='\n已绑定 '+format(rig['mapped'],',')+' 个面部顶点。请在女编中小幅调整五官，保存前检查闭眼与嘴角。' if state['options'].get('drive') else '\n已绑定 '+format(rig['mapped'],',')+' 个面部顶点。可在女编中小幅调整五官。'
  if o.get('install') is True:
   model.progress('复制到已核验的游戏目录')
   try:msg+='\n'+lib.install(game,out)

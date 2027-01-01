@@ -55,3 +55,6 @@ __pycache__/
 /ph_game.txt
 /target.txt
 /ph_runtime/build-*/
+/H40/
+/field40/
+/faceport-build-*/
